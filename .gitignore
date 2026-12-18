@@ -1,0 +1,22 @@
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+runs/
+*.py[cod]
+*.log
+*.jsonl
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+.aws/
+.codex/
+.agents/
+# Original course materials and derived verbatim case/profile extracts are private.
+assets/
+Data/

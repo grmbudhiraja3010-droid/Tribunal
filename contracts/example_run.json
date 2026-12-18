@@ -1,0 +1,16 @@
+{
+  "run_id": "example-not-a-real-run",
+  "mode": "mock",
+  "status": "incomplete",
+  "execution_state": "PENDING",
+  "agent_states": {
+    "jon_snow": "PENDING", "tyrion": "PENDING", "daenerys": "PENDING", "grey_worm": "PENDING",
+    "kant": "PENDING", "mill": "PENDING", "arendt": "PENDING"
+  },
+  "case_id": "TRB-JS-001",
+  "advocates": {},
+  "judges": {},
+  "validations": {},
+  "error": "Illustrative empty result; no agents were executed.",
+  "audit": {"evidence_hash": null, "judge_input_hash": null, "usage": null}
+}

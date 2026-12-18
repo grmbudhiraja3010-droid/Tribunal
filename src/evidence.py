@@ -1,0 +1,74 @@
+import hashlib
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ADVOCATES = ('jon_snow', 'tyrion', 'daenerys', 'grey_worm')
+JUDGES = ('kant', 'mill', 'arendt')
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode('utf-8')).hexdigest()
+
+
+def load_case():
+    required = [ROOT / 'assets/agreed_facts.json', ROOT / 'assets/charge_sheet.md', ROOT / 'assets/original_asset_pack.md']
+    if any(not path.is_file() for path in required):
+        raise FileNotFoundError('Required private Tribunal case assets are missing. Obtain the authorized case asset pack and place it in assets/; see docs/architecture/ASSET_DISTRIBUTION.md.')
+    facts = json.loads((ROOT / 'assets/agreed_facts.json').read_text(encoding='utf-8'))
+    if [f['evidence_id'] for f in facts] != [f'F{i}' for i in range(11, 19)]:
+        raise ValueError('Agreed fact registry must contain F11 through F18 in order')
+    charge = (ROOT / 'assets/charge_sheet.md').read_text(encoding='utf-8')
+    original = (ROOT / 'assets/original_asset_pack.md').read_text(encoding='utf-8')
+    charge_match = re.search(r'(?ms)^ ASSET 01 .*?^ ASSET 02 .*?PROFILE\s*$', original)
+    if not charge_match:
+        raise ValueError('Original charge sheet cannot be located')
+    expected_charge = re.split(r'(?m)^ ASSET 02 .*?PROFILE\s*$', charge_match.group(), maxsplit=1)[0].strip()
+    if charge.strip() != expected_charge:
+        raise ValueError('Extracted charge sheet no longer matches the original asset pack')
+    for fact in facts:
+        number = int(fact['evidence_id'][1:])
+        match = re.search(rf'(?m)^{number}\.\s*(.+)$', expected_charge)
+        if not match or fact['original_text'] != match.group(1).strip():
+            raise ValueError('Evidence differs from original charge sheet: ' + fact['evidence_id'])
+        expected_metadata = {'source_type': 'agreed_charge_sheet', 'source_reference': f'asset 01 paragraph {number}', 'verification_status': 'agreed', 'temporal_scope': 'at_or_before_decision', 'jon_knowledge_status': 'not independently established', 'admissibility': 'admissible'}
+        if set(fact) != {'evidence_id', 'original_text', *expected_metadata} or any(fact.get(key) != value for key, value in expected_metadata.items()):
+            raise ValueError('Evidence provenance or admissibility was modified: ' + fact['evidence_id'])
+    return {'charge_sheet': charge, 'facts': facts}
+
+
+def charge_sheet_template():
+    """Return a fresh structured representation of the authorized case."""
+    case = load_case()
+    return {'document_type': 'tribunal_charge_sheet', 'case_id': 'TRB-JS-001',
+            'charge_sheet': case['charge_sheet'],
+            'facts': [{'evidence_id': f['evidence_id'], 'original_text': f['original_text']} for f in case['facts']]}
+
+
+def accept_charge_sheet(submission=None):
+    """Validate input before any model invocation; never promote new facts."""
+    from .schemas import ChargeSheetInput
+    if submission is None:
+        submission = charge_sheet_template()
+    elif isinstance(submission, (str, Path)):
+        submission = json.loads(Path(submission).read_text(encoding='utf-8'))
+    accepted = ChargeSheetInput.model_validate(submission)
+    canonical = charge_sheet_template()
+    if accepted.model_dump() != ChargeSheetInput.model_validate(canonical).model_dump():
+        raise ValueError('Charge sheet differs from the authorized case or agreed facts')
+    baseline = load_case()
+    # The submitted text is the source of the accepted per-run registry; retain
+    # the trusted provenance metadata from the canonical registry.
+    registry = [{**metadata, 'original_text': fact.original_text} for metadata, fact in zip(baseline['facts'], accepted.facts)]
+    return {'charge_sheet': accepted.charge_sheet, 'facts': registry}
+
+
+def profile(role):
+    folder = 'advocates' if role in ADVOCATES else 'judges'
+    if role not in ADVOCATES + JUDGES:
+        raise ValueError('Unknown role')
+    content = (ROOT / 'assets' / folder / (role + '.md')).read_text(encoding='utf-8')
+    if content.strip() not in (ROOT / 'assets/original_asset_pack.md').read_text(encoding='utf-8'):
+        raise ValueError('Extracted role profile no longer matches the original asset pack: ' + role)
+    return content

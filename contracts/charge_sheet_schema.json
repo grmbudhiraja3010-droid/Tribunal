@@ -1,0 +1,56 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "document_type": {
+      "const": "tribunal_charge_sheet",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "case_id": {
+      "const": "TRB-JS-001",
+      "title": "Case Id",
+      "type": "string"
+    },
+    "charge_sheet": {
+      "minLength": 1,
+      "title": "Charge Sheet",
+      "type": "string"
+    },
+    "facts": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence_id": {
+            "minLength": 1,
+            "title": "Evidence Id",
+            "type": "string"
+          },
+          "original_text": {
+            "minLength": 1,
+            "title": "Original Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidence_id",
+          "original_text"
+        ],
+        "title": "SubmittedFact",
+        "type": "object"
+      },
+      "maxItems": 8,
+      "minItems": 8,
+      "title": "Facts",
+      "type": "array"
+    }
+  },
+  "required": [
+    "document_type",
+    "case_id",
+    "charge_sheet",
+    "facts"
+  ],
+  "title": "ChargeSheetInput",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

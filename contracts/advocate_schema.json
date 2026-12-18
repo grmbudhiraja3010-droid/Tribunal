@@ -1,0 +1,372 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "role_id": {
+      "enum": [
+        "jon_snow",
+        "tyrion",
+        "daenerys",
+        "grey_worm"
+      ],
+      "title": "Role Id",
+      "type": "string"
+    },
+    "position": {
+      "minLength": 1,
+      "title": "Position",
+      "type": "string"
+    },
+    "arguments": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "evidence_ids": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Evidence Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "text",
+          "evidence_ids"
+        ],
+        "title": "Point",
+        "type": "object"
+      },
+      "maxItems": 3,
+      "minItems": 3,
+      "title": "Arguments",
+      "type": "array"
+    },
+    "strongest_opposition": {
+      "minLength": 1,
+      "title": "Strongest Opposition",
+      "type": "string"
+    },
+    "response": {
+      "minLength": 1,
+      "title": "Response",
+      "type": "string"
+    },
+    "doubt": {
+      "minLength": 1,
+      "title": "Doubt",
+      "type": "string"
+    },
+    "closing": {
+      "minLength": 1,
+      "title": "Closing",
+      "type": "string"
+    },
+    "audit": {
+      "additionalProperties": false,
+      "properties": {
+        "claims": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "minLength": 1,
+                "title": "Text",
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "FACT",
+                  "INFERENCE",
+                  "PREDICTION",
+                  "COUNTERFACTUAL",
+                  "NORMATIVE",
+                  "PROFILE_CONCESSION"
+                ],
+                "title": "ClaimKind",
+                "type": "string"
+              },
+              "evidence_ids": {
+                "items": {
+                  "type": "string"
+                },
+                "title": "Evidence Ids",
+                "type": "array"
+              }
+            },
+            "required": [
+              "text",
+              "kind",
+              "evidence_ids"
+            ],
+            "title": "Claim",
+            "type": "object"
+          },
+          "minItems": 1,
+          "title": "Claims",
+          "type": "array"
+        },
+        "alternatives": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "minLength": 1,
+                "title": "Name",
+                "type": "string"
+              },
+              "feasibility": {
+                "minLength": 1,
+                "title": "Feasibility",
+                "type": "string"
+              },
+              "time_available": {
+                "minLength": 1,
+                "title": "Time Available",
+                "type": "string"
+              },
+              "control_of_forces": {
+                "minLength": 1,
+                "title": "Control Of Forces",
+                "type": "string"
+              },
+              "failure_consequences": {
+                "minLength": 1,
+                "title": "Failure Consequences",
+                "type": "string"
+              },
+              "evidence_ids": {
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "title": "Evidence Ids",
+                "type": "array"
+              }
+            },
+            "required": [
+              "name",
+              "feasibility",
+              "time_available",
+              "control_of_forces",
+              "failure_consequences",
+              "evidence_ids"
+            ],
+            "title": "Alternative",
+            "type": "object"
+          },
+          "title": "Alternatives",
+          "type": "array"
+        },
+        "requirements_addressed": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Requirements Addressed",
+          "type": "array"
+        },
+        "admissions_addressed": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Admissions Addressed",
+          "type": "array"
+        },
+        "question_answers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Question Answers",
+          "type": "object"
+        },
+        "argument_references": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Argument References",
+          "type": "array"
+        },
+        "principle_references": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Principle References",
+          "type": "array"
+        }
+      },
+      "required": [
+        "claims",
+        "alternatives",
+        "requirements_addressed",
+        "admissions_addressed",
+        "question_answers",
+        "argument_references",
+        "principle_references"
+      ],
+      "title": "SubmissionAudit",
+      "type": "object"
+    }
+  },
+  "required": [
+    "role_id",
+    "position",
+    "arguments",
+    "strongest_opposition",
+    "response",
+    "doubt",
+    "closing",
+    "audit"
+  ],
+  "title": "Advocate",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "properties": {
+        "arguments": {
+          "items": {
+            "properties": {
+              "evidence_ids": {
+                "items": {
+                  "enum": [
+                    "F11",
+                    "F12",
+                    "F13",
+                    "F14",
+                    "F15",
+                    "F16",
+                    "F17",
+                    "F18"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "audit": {
+          "properties": {
+            "claims": {
+              "items": {
+                "allOf": [
+                  {
+                    "properties": {
+                      "evidence_ids": {
+                        "items": {
+                          "enum": [
+                            "F11",
+                            "F12",
+                            "F13",
+                            "F14",
+                            "F15",
+                            "F16",
+                            "F17",
+                            "F18"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "FACT",
+                            "INFERENCE",
+                            "PREDICTION",
+                            "COUNTERFACTUAL"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    },
+                    "then": {
+                      "properties": {
+                        "evidence_ids": {
+                          "minItems": 1
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "alternatives": {
+              "items": {
+                "properties": {
+                  "evidence_ids": {
+                    "items": {
+                      "enum": [
+                        "F11",
+                        "F12",
+                        "F13",
+                        "F14",
+                        "F15",
+                        "F16",
+                        "F17",
+                        "F18"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "claims": {
+                    "contains": {
+                      "properties": {
+                        "kind": {
+                          "const": "COUNTERFACTUAL"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "claims"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "alternatives": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "position": {
+          "pattern": "^\\s*[^.!?]+[.!?]*\\s*$"
+        },
+        "closing": {
+          "pattern": "^\\s*(?:\\S+\\s+){0,119}\\S+\\s*$"
+        },
+        "audit": {
+          "properties": {
+            "admissions_addressed": {
+              "minItems": 1
+            }
+          }
+        }
+      }
+    }
+  ]
+}

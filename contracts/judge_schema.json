@@ -1,0 +1,693 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "role_id": {
+      "enum": [
+        "kant",
+        "mill",
+        "arendt"
+      ],
+      "title": "Role Id",
+      "type": "string"
+    },
+    "verdict": {
+      "enum": [
+        "JUSTIFIED",
+        "NOT JUSTIFIED"
+      ],
+      "title": "Verdict",
+      "type": "string"
+    },
+    "main_principle": {
+      "minLength": 1,
+      "title": "Main Principle",
+      "type": "string"
+    },
+    "reasons": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "evidence_ids": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Evidence Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "text",
+          "evidence_ids"
+        ],
+        "title": "Point",
+        "type": "object"
+      },
+      "minItems": 2,
+      "title": "Reasons",
+      "type": "array"
+    },
+    "strongest_objection": {
+      "minLength": 1,
+      "title": "Strongest Objection",
+      "type": "string"
+    },
+    "response": {
+      "minLength": 1,
+      "title": "Response",
+      "type": "string"
+    },
+    "doubt": {
+      "minLength": 1,
+      "title": "Doubt",
+      "type": "string"
+    },
+    "audit": {
+      "additionalProperties": false,
+      "properties": {
+        "claims": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "minLength": 1,
+                "title": "Text",
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "FACT",
+                  "INFERENCE",
+                  "PREDICTION",
+                  "COUNTERFACTUAL",
+                  "NORMATIVE",
+                  "PROFILE_CONCESSION"
+                ],
+                "title": "ClaimKind",
+                "type": "string"
+              },
+              "evidence_ids": {
+                "items": {
+                  "type": "string"
+                },
+                "title": "Evidence Ids",
+                "type": "array"
+              }
+            },
+            "required": [
+              "text",
+              "kind",
+              "evidence_ids"
+            ],
+            "title": "Claim",
+            "type": "object"
+          },
+          "minItems": 1,
+          "title": "Claims",
+          "type": "array"
+        },
+        "alternatives": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "minLength": 1,
+                "title": "Name",
+                "type": "string"
+              },
+              "feasibility": {
+                "minLength": 1,
+                "title": "Feasibility",
+                "type": "string"
+              },
+              "time_available": {
+                "minLength": 1,
+                "title": "Time Available",
+                "type": "string"
+              },
+              "control_of_forces": {
+                "minLength": 1,
+                "title": "Control Of Forces",
+                "type": "string"
+              },
+              "failure_consequences": {
+                "minLength": 1,
+                "title": "Failure Consequences",
+                "type": "string"
+              },
+              "evidence_ids": {
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "title": "Evidence Ids",
+                "type": "array"
+              }
+            },
+            "required": [
+              "name",
+              "feasibility",
+              "time_available",
+              "control_of_forces",
+              "failure_consequences",
+              "evidence_ids"
+            ],
+            "title": "Alternative",
+            "type": "object"
+          },
+          "title": "Alternatives",
+          "type": "array"
+        },
+        "requirements_addressed": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Requirements Addressed",
+          "type": "array"
+        },
+        "admissions_addressed": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Admissions Addressed",
+          "type": "array"
+        },
+        "question_answers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Question Answers",
+          "type": "object"
+        },
+        "argument_references": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Argument References",
+          "type": "array"
+        },
+        "principle_references": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Principle References",
+          "type": "array"
+        }
+      },
+      "required": [
+        "claims",
+        "alternatives",
+        "requirements_addressed",
+        "admissions_addressed",
+        "question_answers",
+        "argument_references",
+        "principle_references"
+      ],
+      "title": "SubmissionAudit",
+      "type": "object"
+    }
+  },
+  "required": [
+    "role_id",
+    "verdict",
+    "main_principle",
+    "reasons",
+    "strongest_objection",
+    "response",
+    "doubt",
+    "audit"
+  ],
+  "title": "Judge",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "properties": {
+        "reasons": {
+          "items": {
+            "properties": {
+              "evidence_ids": {
+                "items": {
+                  "enum": [
+                    "F11",
+                    "F12",
+                    "F13",
+                    "F14",
+                    "F15",
+                    "F16",
+                    "F17",
+                    "F18"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "audit": {
+          "properties": {
+            "claims": {
+              "items": {
+                "allOf": [
+                  {
+                    "properties": {
+                      "evidence_ids": {
+                        "items": {
+                          "enum": [
+                            "F11",
+                            "F12",
+                            "F13",
+                            "F14",
+                            "F15",
+                            "F16",
+                            "F17",
+                            "F18"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "FACT",
+                            "INFERENCE",
+                            "PREDICTION",
+                            "COUNTERFACTUAL"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    },
+                    "then": {
+                      "properties": {
+                        "evidence_ids": {
+                          "minItems": 1
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "alternatives": {
+              "items": {
+                "properties": {
+                  "evidence_ids": {
+                    "items": {
+                      "enum": [
+                        "F11",
+                        "F12",
+                        "F13",
+                        "F14",
+                        "F15",
+                        "F16",
+                        "F17",
+                        "F18"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "claims": {
+                    "contains": {
+                      "properties": {
+                        "kind": {
+                          "const": "COUNTERFACTUAL"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "claims"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "alternatives": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "audit": {
+          "properties": {
+            "argument_references": {
+              "allOf": [
+                {
+                  "contains": {
+                    "const": "jon_snow"
+                  }
+                },
+                {
+                  "contains": {
+                    "const": "tyrion"
+                  }
+                },
+                {
+                  "contains": {
+                    "const": "daenerys"
+                  }
+                },
+                {
+                  "contains": {
+                    "const": "grey_worm"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "role_id": {
+            "const": "kant"
+          }
+        },
+        "required": [
+          "role_id"
+        ]
+      },
+      "then": {
+        "properties": {
+          "audit": {
+            "properties": {
+              "question_answers": {
+                "allOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "30"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "Q30"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "31"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "Q31"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "32"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "Q32"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "33"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "Q33"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "34"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "Q34"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "role_id": {
+            "const": "mill"
+          }
+        },
+        "required": [
+          "role_id"
+        ]
+      },
+      "then": {
+        "properties": {
+          "audit": {
+            "properties": {
+              "question_answers": {
+                "allOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "35"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "Q35"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "36"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "Q36"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "37"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "Q37"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "38"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "Q38"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "39"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "Q39"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "role_id": {
+            "const": "arendt"
+          }
+        },
+        "required": [
+          "role_id"
+        ]
+      },
+      "then": {
+        "properties": {
+          "audit": {
+            "properties": {
+              "question_answers": {
+                "allOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "40"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "Q40"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "41"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "Q41"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "42"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "Q42"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "43"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "Q43"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "44"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "Q44"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "role_id": {
+            "const": "mill"
+          }
+        },
+        "required": [
+          "role_id"
+        ]
+      },
+      "then": {
+        "properties": {
+          "audit": {
+            "properties": {
+              "alternatives": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
