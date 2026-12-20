@@ -35,10 +35,12 @@ $env:RUNS_DIR = 'runs'
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-Choose the bundled sheet or upload the unchanged template. Keep **Backend Mock (Offline)** selected, click **Run Tribunal**, then open **4. Three Independent Judge Reports**. Inspect evidence and validation separately. Clear any stored-result upload before running: it can hide a new failure. Stop Streamlit with `Ctrl+C`. Run the suite with `.\.venv\Scripts\python.exe -m pytest -q -rs --tb=short`.
+Choose the bundled sheet or upload the unchanged template. Keep **Backend Mock (Offline)** selected, click **Run Tribunal**, then open **4. Three Independent Judge Reports**. Inspect evidence and validation separately. A new execution becomes active even if it fails. To inspect an older result, click **Load Selected Run** or **Inspect Uploaded Result**. Inspected files remain unverified. Stop Streamlit with `Ctrl+C`.
+
+Check a local bundle without invoking agents using `.\.venv\Scripts\python.exe main.py --inspect-run "runs\<run_id>"`, substituting the actual directory. The app excludes incomplete or inconsistent folders. Keep them private for diagnosis. Use a disposable `RUNS_DIR` for `.\.venv\Scripts\python.exe -m pytest -q -rs --tb=short`.
 
 ## Current evidence · 20 December 2026
 
-[Iteration 02](docs/iterations/02-specification.md): **91 passed, 0 failed, 1 skipped, 22 subtests passed**. The backend-absent check skipped because the backend was installed. Mock outputs are handwritten fixtures. Live model behavior and evaluator accuracy remain unverified.
+[Iteration 03](docs/verification/ITERATION_03_VERIFICATION.md): three consecutive suites each returned **167 passed, 0 failed, 1 skipped, 22 subtests passed**. The backend-absent check skipped because the backend was installed. Mock outputs are handwritten fixtures. Live model behavior and evaluator accuracy remain unverified.
 
-The [independent audit](docs/audit/OPENCODE_INITIAL_AUDIT.md) found unsupported reasoning, weak role-file checks, stale judgments, inconsistent imported results and Windows persistence failures. Shared local history needs session isolation before public hosting. Public repository access and deployment remain unverified. The course Definition of Done is incomplete.
+The [independent audit](docs/audit/OPENCODE_INITIAL_AUDIT.md) found unsupported reasoning and weak role-file checks that remain open. Iteration 03 addressed stale judgments, contradictory imports and Windows persistence in offline tests. The original intermittent trigger remains unknown. Shared local history needs session isolation before public hosting. Public repository access and deployment remain unverified. The course Definition of Done is incomplete.

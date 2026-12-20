@@ -76,6 +76,9 @@ def _render_single_judge_column(
             issues = (val or {}).get("issues") or []
             detail = "; ".join(f"[{i.get('code')}] {i.get('message')}" for i in issues) if issues else "Validation or execution failed."
             st.error(f"Judge `{rid}` failed after {(val or {}).get('attempts', 0)} attempt(s): {detail}")
+        elif run_data.get("execution_state") == "FAILED" and not validations:
+            st.markdown('<div class="verdict-seal verdict-failed">EXECUTION FAILED — NO VERDICT</div>', unsafe_allow_html=True)
+            st.error("No ruling is available for this execution.")
         elif ag_state == "SKIPPED" or advocate_failed:
             st.markdown('<div class="verdict-seal verdict-failed">SKIPPED — NO VERDICT</div>', unsafe_allow_html=True)
             st.warning("Judge skipped because one or more advocate submissions failed.")

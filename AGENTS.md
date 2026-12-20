@@ -15,7 +15,9 @@ Help the student assess TRB-JS-001 through four independent advocates and three 
 - Use decision-time evidence. Separate facts, inferences, predictions, counterfactuals, norms and profile concessions. Exclude hindsight, outside sources and modern criminal law. Check each alternative's feasibility, time, military control and failure cost. IDs, copied markers, nonempty answers and evaluator approval cannot prove support. Unknown or `not_run` review is unverified.
 - Limit each role to two content repairs; evaluator corrections are separately bounded. Respect shared request, timeout, concurrency and token limits. Mark failed roles explicitly; keep only validated peers on partial failure. No default or mock substitution.
 
-**Open defects:** [P2, P4–P8](docs/audit/OPENCODE_INITIAL_AUDIT.md) cover unsupported prose, retained uploads hiding new failures, contradictory imports and failed-role citations, Windows manifest replacement and inconsistent finalization, missing private assets and weak profile identity checks. Shared run discovery is unsafe for public sessions. These requirements still need implementation and regression tests.
+**Result integrity:** a new execution replaces the active view; saved and uploaded results need explicit inspection and remain unverified. Use `src/result_integrity.py` for role eligibility and `src/storage.py` for atomic writes and full bundle checks. A manifest alone cannot establish success. Preserve private attempts; never replay generation for storage recovery. Retain the [P4–P6 regressions](docs/verification/ITERATION_03_VERIFICATION.md).
+
+**Open defects:** [P2, P7 and P8](docs/audit/OPENCODE_INITIAL_AUDIT.md) cover unsupported prose, missing private assets and weak profile identity checks. Shared run discovery is unsafe for public sessions. The original intermittent Windows lock owner is unknown.
 
 ## Safe local verification
 
@@ -33,7 +35,7 @@ $env:RUNS_DIR = 'runs'
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-`RUNS_DIR` configures environment-based settings; UI mock storage and saved-file discovery use project `runs/`. Keep custom paths private and outside public tracking. Never inspect, echo, log or commit `.env` contents or keys. Check authorized local results privately; never publish raw outputs. No live calls without explicit authorization and a budget. Only the trusted OpenRouter HTTPS endpoint may receive its credentials.
+`RUNS_DIR` configures CLI, UI mock storage and saved-file discovery. Use a fresh private temporary directory for regression runs. `main.py --inspect-run DIRECTORY` checks an existing local bundle without generation. Never inspect, echo, log or commit `.env` contents or keys. Check authorized local results privately; never publish raw outputs. No live calls without explicit authorization and a budget. Only the trusted OpenRouter HTTPS endpoint may receive its credentials.
 
 ## Close the iteration
 

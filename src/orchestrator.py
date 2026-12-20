@@ -2,6 +2,7 @@ import asyncio
 import json
 import time
 import uuid
+from contextlib import suppress
 from datetime import datetime, timezone
 from pathlib import Path
 from openai import APIConnectionError, APITimeoutError, RateLimitError, InternalServerError, AuthenticationError, PermissionDeniedError
@@ -11,14 +12,32 @@ from .errors import ModelOutputError, RequestBudgetExceeded
 from .evaluator import evaluate
 from .prompt_builder import build
 from .schemas import Advocate, Judge, Issue, RunResult, Validation
+from .storage import StorageError, judgment_report, save, verify_artifacts, write_text
 from .validators import validate
 
 
-def save(path, value):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_suffix(path.suffix + '.tmp')
-    temp.write_text(json.dumps(value, ensure_ascii=False, indent=2, default=str) + '\n', encoding='utf-8')
-    temp.replace(path)
+async def _phase(roles, run_role, arguments=None):
+    """A failed checkpoint must not leave sibling tasks writing in the background."""
+    tasks = []
+
+    async def run_one(role):
+        try:
+            return await run_role(role, arguments)
+        except StorageError:
+            # Cancel immediately, before another ready task starts its own retries.
+            for task in tasks:
+                if task is not asyncio.current_task():
+                    task.cancel()
+            raise
+
+    tasks.extend(asyncio.create_task(run_one(role)) for role in roles)
+    try:
+        return await asyncio.gather(*tasks)
+    except BaseException:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        raise
 
 
 async def run_tribunal(settings, provider=None, charge_sheet=None):
@@ -39,7 +58,20 @@ async def run_tribunal(settings, provider=None, charge_sheet=None):
     started = time.monotonic()
     run_id = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + uuid.uuid4().hex[:10]
     directory = Path(settings.runs_dir) / run_id
-    directory.mkdir(parents=True, exist_ok=False)
+    try:
+        directory.mkdir(parents=True, exist_ok=False)
+        return await _execute(settings, provider, case, directory, started)
+    except StorageError as exc:
+        exc.run_id = run_id
+        raise
+    except OSError as exc:
+        error = StorageError(directory, exc)
+        error.run_id = run_id
+        raise error from exc
+
+
+async def _execute(settings, provider, case, directory, started):
+    run_id = directory.name
     fact_ids = {f['evidence_id'] for f in case['facts']}
     evidence_hash = digest(case)
     save(directory / 'evidence_snapshot.json', case)
@@ -103,6 +135,8 @@ async def run_tribunal(settings, provider=None, charge_sheet=None):
                     checkpoint()
                     return output, Validation(role_id=role, valid=True, issues=[], attempts=attempts, semantic_status=semantic_status)
                 previous = raw
+            except StorageError:
+                raise
             except (AuthenticationError, PermissionDeniedError):
                 issues = [Issue(code='authentication_error', message='Provider authentication or authorization failed.', path='$')]
                 break
@@ -116,10 +150,14 @@ async def run_tribunal(settings, provider=None, charge_sheet=None):
                 issues = [Issue(code='execution_error', message='Role execution failed unexpectedly.', path='$')]
                 break
         agent_states[role] = 'FAILED'
+        # Terminal provider failures may have no model response to persist.
+        validation_path = directory / 'attempts' / role / f'{attempts}.validation.json'
+        if not validation_path.exists():
+            save(validation_path, {'issues': [x.model_dump() for x in issues], 'semantic_status': semantic_status})
         checkpoint()
         return None, Validation(role_id=role, valid=False, issues=issues, attempts=attempts, semantic_status=semantic_status)
 
-    advocate_results = await asyncio.gather(*(run_role(role) for role in ADVOCATES))
+    advocate_results = await _phase(ADVOCATES, run_role)
     advocates = {role: result for role, (result, _) in zip(ADVOCATES, advocate_results) if result is not None}
     validations = {role: validation for role, (_, validation) in zip(ADVOCATES, advocate_results)}
     save(directory / 'advocate_checkpoint.json', {'evidence_hash': evidence_hash, 'advocates': {k: v.model_dump(mode='json') for k, v in advocates.items()}, 'validations': {k: v.model_dump(mode='json') for k, v in validations.items()}})
@@ -127,7 +165,7 @@ async def run_tribunal(settings, provider=None, charge_sheet=None):
     if len(advocates) == len(ADVOCATES):
         arguments = [advocates[role].model_dump(mode='json') for role in ADVOCATES]
         audit['judge_input_hash'] = digest({'case': case, 'arguments': arguments})
-        results = await asyncio.gather(*(run_role(role, arguments) for role in JUDGES))
+        results = await _phase(JUDGES, run_role, arguments)
         judges = {role: result for role, (result, _) in zip(JUDGES, results) if result is not None}
         validations.update({role: validation for role, (_, validation) in zip(JUDGES, results)})
     else:
@@ -138,8 +176,21 @@ async def run_tribunal(settings, provider=None, charge_sheet=None):
     error = None if status == 'completed' else ('An advocate failed validation; judges were not started.' if len(advocates) != 4 else 'One or more judges failed validation.')
     audit['elapsed_seconds'] = round(time.monotonic() - started, 3)
     result = RunResult(run_id=run_id, mode=settings.mode, status=status, advocates=advocates, judges=judges, validations=validations, error=error, audit=audit, execution_state=execution_state, agent_states=agent_states)
-    save(directory / 'result.json', result.model_dump(mode='json'))
-    checkpoint()
+    # result.json is the publication point. A manifest alone is never a result.
+    data = result.model_dump(mode='json')
     for role, judgment in judges.items():
-        (directory / f'{role}.md').write_text(f'# {role} — {"offline fixture" if settings.mode == "mock" else "independent judgment"}\n\nVerdict: {judgment.verdict}\n\nMain principle: {judgment.main_principle}\n\nReasons:\n' + '\n'.join(f'- {p.text} ({", ".join(p.evidence_ids)})' for p in judgment.reasons) + f'\n\nStrongest objection: {judgment.strongest_objection}\n\nResponse: {judgment.response}\n\nDoubt: {judgment.doubt}\n', encoding='utf-8')
+        write_text(directory / f'{role}.md', judgment_report(settings.mode, role, judgment))
+    checkpoint()
+    try:
+        verify_artifacts(directory, data)
+        save(directory / 'result.json', data)
+    except (OSError, ValueError, TypeError, KeyError, RecursionError) as exc:
+        # Best effort only: interruption or a second lock can leave a terminal
+        # manifest with no result. Readers always require the entire bundle.
+        execution_state = 'FAILED'
+        with suppress(StorageError):
+            checkpoint()
+        if isinstance(exc, StorageError):
+            raise
+        raise StorageError(directory / 'finalization', exc, 'verify') from exc
     return result

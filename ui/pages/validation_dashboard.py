@@ -7,7 +7,7 @@ from typing import Any, Dict, List
 import streamlit as st
 
 from ui.asset_loader import ADVOCATE_ORDER, JUDGE_ORDER, AssetPack
-from ui.data_service import inspect_run_contract_health, load_contracts
+from ui.data_service import inspect_run_contract_health, is_role_validated, load_contracts
 from ui.theme import render_judicial_table_html, safe_text, status_badge_html
 
 
@@ -27,7 +27,7 @@ def render_validation_dashboard(run_data: Dict[str, Any], pack: AssetPack) -> No
     health = inspect_run_contract_health(run_data)
 
     total_roles = len(ADVOCATE_ORDER) + len(JUDGE_ORDER)
-    valid_count = sum(1 for v in validations.values() if isinstance(v, dict) and v.get("valid") is True)
+    valid_count = sum(is_role_validated(run_data, rid) for rid in ADVOCATE_ORDER + JUDGE_ORDER)
     failed_count = sum(1 for v in validations.values() if isinstance(v, dict) and v.get("valid") is False)
     total_issues = sum(len(v.get("issues") or []) for v in validations.values() if isinstance(v, dict))
 
@@ -44,7 +44,7 @@ def render_validation_dashboard(run_data: Dict[str, Any], pack: AssetPack) -> No
         st.warning(
             "Semantic review is **UNEVALUATED (`not_run`)** for: "
             + ", ".join(health["not_run_semantic_roles"])
-            + ". Structural validation passed, which is NOT semantic approval of factual support or philosophical adherence."
+            + ". See each role's validation outcome below. Structural checks cannot establish factual support."
         )
 
     st.subheader("Per-Role Validation Matrix")

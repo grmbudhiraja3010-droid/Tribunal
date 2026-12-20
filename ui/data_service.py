@@ -8,10 +8,13 @@ import csv
 import importlib
 import io
 import json
+import os
 from pathlib import Path
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
+from src.result_integrity import check_result, eligible
+from src.storage import StorageError, load_stored_result, read_json
 from ui.asset_loader import ADVOCATE_ORDER, JUDGE_ORDER, VALID_EVIDENCE_IDS, AssetPack
 
 ALLOWED_RUN_STATUSES = ("completed", "incomplete", "failed")
@@ -34,18 +37,19 @@ def get_repo_root() -> Path:
 
 
 def load_json_file(path: Path) -> Dict[str, Any]:
-    return json.loads(path.read_text(encoding="utf-8"))
+    if path.name == "result.json":
+        return load_stored_result(path)
+    return read_json(path)
 
 
 def validate_result_input(value: Any) -> Tuple[bool, str]:
-    """Check an inspected result's nested shape before passing it to pages."""
+    """Reject malformed and contradictory files before activation."""
     if not isinstance(value, dict):
         return False, "A result must be a JSON object."
     try:
-        from src.schemas import RunResult
-        RunResult.model_validate(value)
-    except Exception:
-        return False, "Result JSON does not match the Tribunal result format."
+        check_result(value)
+    except (ValueError, TypeError, RecursionError):
+        return False, "Result rejected: inconsistent state, role, evidence or result format."
     return True, "Result format is valid; its provenance is unverified."
 
 
@@ -140,30 +144,50 @@ def make_failed_run_payload(
     }
 
 
-def discover_run_files(repo_root: Optional[Path] = None) -> List[Path]:
-    """Find runs/<run_id>/result.json files ordered newest first."""
+def _runs_dir(repo_root: Optional[Path]) -> Path:
     root = repo_root or get_repo_root()
-    runs_dir = root / "runs"
-    if not runs_dir.exists() or not runs_dir.is_dir():
-        return []
-    candidates = [p for p in runs_dir.glob("*/result.json") if p.is_file()]
-    candidates.sort(key=lambda p: p.stat().st_mtime, reverse=True)
-    return candidates
+    if root == get_repo_root() and os.environ.get("RUNS_DIR"):
+        return Path(os.environ["RUNS_DIR"])
+    return root / "runs"
+
+
+def discover_run_files(repo_root: Optional[Path] = None, *, finalized_only=False, excluded=None) -> List[Path]:
+    """Inventory local results. The UI only offers fully checked run directories."""
+    candidates = []
+    for folder in _runs_dir(repo_root).glob("*"):
+        path = folder / "result.json"
+        try:
+            if not folder.is_dir():
+                continue
+            # Retain legacy standalone inventory for older callers. Such files
+            # have no lifecycle and cannot be opened as a finalized local run.
+            if not finalized_only and not (path.parent / "manifest.json").exists():
+                data = read_json(path)
+                if isinstance(data, dict) and not {"execution_state", "agent_states"} & data.keys():
+                    check_result(data)
+                    candidates.append((path.stat().st_mtime, path))
+                    continue
+            load_stored_result(path)
+            candidates.append((path.stat().st_mtime, path))
+        except (OSError, ValueError, TypeError, RecursionError):
+            if excluded is not None:
+                excluded.append(folder.name)
+            continue
+    return [p for _, p in sorted(candidates, reverse=True)]
 
 
 def discover_run_audit_artifacts(run_id: str, repo_root: Optional[Path] = None) -> List[Dict[str, Any]]:
     """Inspect non-result audit/log artifacts under runs/<run_id>/ if present."""
-    root = repo_root or get_repo_root()
-    if not run_id or run_id in ("example-not-a-real-run", "execution-failed"):
+    if (not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}", run_id)
+            or run_id in ("example-not-a-real-run", "execution-failed")):
         return []
-    safe_id = Path(run_id).name
-    run_dir = root / "runs" / safe_id
+    run_dir = _runs_dir(repo_root) / run_id
     if not run_dir.exists() or not run_dir.is_dir():
         return []
 
     artifacts: List[Dict[str, Any]] = []
     for path in sorted(run_dir.rglob("*")):
-        if not path.is_file() or path.name == "result.json":
+        if not path.is_file() or path.name == "result.json" or path.suffix == ".tmp":
             continue
         rel = str(path.relative_to(run_dir)).replace("\\", "/")
         content_preview = ""
@@ -241,7 +265,7 @@ def try_run_backend_tribunal(
         return make_failed_run_payload(mode, msg), msg
 
     settings_obj: Any = None
-    target_runs_dir = (repo_root / "runs") if repo_root is not None else Path("runs")
+    target_runs_dir = _runs_dir(repo_root)
     for mod_name, cls_name in (
         ("src.config", "Settings"),
         ("src.settings", "Settings"),
@@ -280,12 +304,19 @@ def try_run_backend_tribunal(
             msg = f"Unexpected RunResult type from backend: {type(result).__name__}"
             return make_failed_run_payload(mode, msg), msg
 
+        valid, reason = validate_result_input(data)
+        if not valid or data.get("mode") != mode:
+            msg = reason if not valid else "Backend returned a different execution mode."
+            return make_failed_run_payload(mode, msg), msg
         exec_state = data.get("execution_state") or str(data.get("status", "")).upper()
         if exec_state in ("FAILED", "PARTIAL_FAILURE") or data.get("status") in ("failed", "incomplete"):
             notice = f"Backend Tribunal run ended in state `{exec_state}` ({data.get('error') or 'see validation details'})."
         else:
             notice = f"Backend Tribunal run `{data.get('run_id', '')}` completed in `{mode}` mode."
         return data, notice
+    except StorageError as exc:
+        msg = str(exc)
+        return make_failed_run_payload(mode, msg, exc.run_id or "execution-failed"), msg
     except Exception as exc:
         msg = f"Backend execution failed ({_sanitize_error_message(exc)})."
         return make_failed_run_payload(mode, msg), msg
@@ -307,40 +338,12 @@ def sentence_count_estimate(text: str) -> int:
 
 
 def is_role_validated(run_data: Dict[str, Any], role_id: str) -> bool:
-    """Check status and validation entry before treating output as validated."""
-    validations = run_data.get("validations") or {}
-    entry = validations.get(role_id)
-    if not isinstance(entry, dict):
-        return False
-    return bool(entry.get("valid") is True)
+    return eligible(run_data, role_id)
 
 
 def is_judgment_displayable(run_data: Dict[str, Any], role_id: str) -> bool:
     """Never present failed, skipped, unvalidated or blocked judge output."""
-    validations = run_data.get("validations") or {}
-    states = run_data.get("agent_states") or {}
-    judges = run_data.get("judges") or {}
-    if not isinstance(validations, dict) or not isinstance(states, dict) or not isinstance(judges, dict):
-        return False
-    submission = judges.get(role_id)
-    if not isinstance(submission, dict) or submission.get("role_id") != role_id or submission.get("verdict") not in ALLOWED_VERDICTS:
-        return False
-    entry = validations.get(role_id)
-    if not isinstance(entry, dict) or entry.get("valid") is not True:
-        return False
-    if entry.get("semantic_status") in ("failed", "error"):
-        return False
-    if states.get(role_id) in ("FAILED", "SKIPPED", "PENDING", "RUNNING"):
-        return False
-    if run_data.get("execution_state") == "FAILED" or run_data.get("status") == "failed":
-        return False
-    return not any(
-        states.get(advocate) in ("FAILED", "SKIPPED", "PENDING", "RUNNING")
-        or not isinstance(validations.get(advocate), dict)
-        or validations[advocate].get("valid") is not True
-        or validations[advocate].get("semantic_status") in ("failed", "error")
-        for advocate in ADVOCATE_ORDER
-    )
+    return role_id in JUDGE_ORDER and eligible(run_data, role_id)
 
 
 def result_for_display(run_data: Dict[str, Any]) -> Dict[str, Any]:
@@ -388,7 +391,7 @@ def collect_evidence_citations(run_data: Dict[str, Any]) -> Dict[str, List[Dict[
 
     judges = run_data.get("judges") or {}
     for role_id, sub in judges.items():
-        if not isinstance(sub, dict):
+        if not is_judgment_displayable(run_data, role_id):
             continue
         for idx, reason in enumerate(sub.get("reasons") or [], start=1):
             if isinstance(reason, dict):
@@ -410,6 +413,9 @@ def collect_evidence_citations(run_data: Dict[str, Any]) -> Dict[str, List[Dict[
 def inspect_run_contract_health(run_data: Dict[str, Any]) -> Dict[str, Any]:
     """Perform read-only structural and contract health checks for UI display."""
     issues: List[Dict[str, str]] = []
+    valid, message = validate_result_input(run_data)
+    if not valid:
+        issues.append({"severity": "error", "path": "result", "message": message})
     required_top = (
         "run_id",
         "mode",
@@ -506,7 +512,7 @@ def inspect_run_contract_health(run_data: Dict[str, Any]) -> Dict[str, Any]:
         "failed_advocates": failed_advocates,
         "not_run_semantic_roles": not_run_roles,
         "advocates_present": [r for r in ADVOCATE_ORDER if r in advocates],
-        "judges_present": [r for r in JUDGE_ORDER if r in judges],
+        "judges_present": [r for r in JUDGE_ORDER if is_judgment_displayable(run_data, r)],
     }
 
 

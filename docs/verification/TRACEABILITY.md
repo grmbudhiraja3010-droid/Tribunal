@@ -1,6 +1,6 @@
 # Requirements traceability · 20 December 2026
 
-Map the [specification](../../SPECIFICATION.md) to observed behavior. PASS is scoped to the stated offline check. PARTIAL indicates incomplete coverage, FAIL a demonstrated defect, UNVERIFIED missing evidence. P1–P8 and historical R ratings come from the [initial audit](../audit/OPENCODE_INITIAL_AUDIT.md). [Iteration 02](../iterations/02-specification.md) changed documentation only. [Course status](../COURSE_COMPLIANCE.md) covers deadlines and D1–D6.
+Map the [specification](../../SPECIFICATION.md) to observed behavior. PASS is scoped to the stated offline check. PARTIAL indicates incomplete coverage, FAIL a demonstrated defect, UNVERIFIED missing evidence. P1–P8 and historical R ratings come from the [initial audit](../audit/OPENCODE_INITIAL_AUDIT.md). [Iteration 03 verification](ITERATION_03_VERIFICATION.md) updates D5/E9/E10/E12 in the tested Windows environment. E13 remains UNVERIFIED. [Course status](../COURSE_COMPLIANCE.md) covers deadlines and D1–D6.
 
 ## Professor and workflow
 
@@ -11,11 +11,11 @@ Map the [specification](../../SPECIFICATION.md) to observed behavior. PASS is sc
 | PROF-03 | PARTIAL | D3, P2; advocate schema and validators | R01–R05, substantive concessions and support |
 | PROF-04 | PARTIAL | D3, P2; judge schema and question checks | R06–R10 and framework-specific reasoning |
 | PROF-05 | PASS (offline) | D4; `judge_reports.py`, `test_ui_pages_smoke.py` | Recheck hosted layouts and separate exports |
-| PROF-06 | FAIL | D5, P4–P6; retained upload masks failure | Regress selection, persistence and filtering on all pages |
+| PROF-06 | PASS (offline) | D5, P4–P6; retained upload across all pages, failed download payload, partial peers, Windows failure and reopen tests | Repeat on authorized deployed build |
 | PROF-07 | UNVERIFIED | D6; no independent access record | Obtain permissions; verify URLs and deployed revision |
 | PROF-08 | PARTIAL | Local log and tracked files in [index](../audit/AUDIT_INDEX.md) | Confirm delivered revision, reviewer access and first build evidence |
 | PROF-09 | PARTIAL | Seven-stage index; early records retrospective | Preserve missing early provenance explicitly |
-| PROF-10 | PARTIAL | [Earlier design review](../qa/DESIGN_SPEC_AND_USABILITY_REPORT.md); P3–P5 | Recheck novice use and all seven pages through failure and rerender |
+| PROF-10 | PARTIAL | [Earlier design review](../qa/DESIGN_SPEC_AND_USABILITY_REPORT.md); P3 and seven-page AppTest failure/navigation checks | Recheck novice use and hosted browser interaction |
 
 ## Case record
 
@@ -35,17 +35,17 @@ Use the [44 individual acceptance rows](SEMANTIC_RUBRIC.md) with the [original 4
 | ENG-08 | PASS (listed mechanical checks) | Validators, unit and adversarial negative cases | P2 remains outside these guarantees |
 | ENG-09 | PARTIAL | Injected review, isolation and error tests | Real evaluator accuracy and unknown-status presentation unverified |
 | ENG-10 | PASS (offline) | `test_semantic_and_retry_regressions.py`, `test_pipeline.py` | Keep provider, role and evaluator budgets distinct |
-| ENG-11 | PARTIAL | Backend state and peer preservation tests pass; P5/P6 | Enforce consistent final lifecycle across consumers |
-| ENG-12 | PASS (offline simulation) | `test_backend_contract_integration.py`, uploaded-source warning tests | No live execution established; P4 is a separate display failure |
-| ENG-13 | FAIL | P6, `src/orchestrator.py:save` and result discovery | Reconcile required files, storage errors and reopening |
+| ENG-11 | PASS (offline) | Backend, UI, saved state and CLI checks; zero, two and three accepted judgments | Recheck live/provider failures only with authorization |
+| ENG-12 | PASS (offline simulation) | `test_backend_contract_integration.py`, inspected-source warnings and P4 regressions | No live execution established |
+| ENG-13 | PASS (offline Windows) | E12/P6; `test_storage_integrity.py`, real reader locks, CLI and UI reopening | E13 unknown historical cause; no power-loss or remote filesystem guarantee |
 | ENG-14 | PARTIAL | `test_config.py`, concurrent budget tests | Release secret review, usage and deployment controls pending |
 | ENG-15 | PARTIAL | Mocked SDK and injected provider tests | Actual schema compatibility, pricing and latency unknown |
 | ENG-16 | PARTIAL | Draft 2020-12 and generator tests pass; audit E7 | QA subset checker misses constraints; align coverage claims |
 | ENG-17 | PARTIAL | `.gitignore`, current tracked inventory, Iteration 02 file checks | Rights and release-history review still required |
-| ENG-18 | PASS (offline scope) | [Iteration 02 verification](../iterations/02-specification.md), one conditional skip | No live or hosted assurance |
+| ENG-18 | PASS (offline scope) | [Iteration 03 verification](ITERATION_03_VERIFICATION.md), repeated suites and separate mock batches | No live or hosted assurance |
 | ENG-19 | FAIL | P8, `src/evidence.py:profile` accepts empty/swapped extracts | Compare exact assigned sections and test truncation before calls |
-| ENG-20 | FAIL | P4, `app.py` reprocesses retained upload | Enforce new-run precedence through navigation and exports |
-| ENG-21 | FAIL | P5, `ui/data_service.py`, evidence registry | Reject contradictory imports and exclude failed-role contributions |
+| ENG-20 | PASS (offline) | E9/P4; `test_result_integrity.py` exercises explicit inspection, navigation, rerenders and downloads | Session state ends with the Streamlit session |
+| ENG-21 | PASS (offline) | E10/P5; strict import mutations, failed-judge citation, count and export checks, valid partial result | Files remain unauthenticated; substantive review separate |
 | ENG-22 | FAIL | P7, [private setup](../architecture/ASSET_DISTRIBUTION.md) | Source export fails alone; clean install with authorized bundle unverified |
 | ENG-23 | FAIL | Audit E16; shared discovery, downloads and execution logs | Require per-session access control and independent two-session checks |
 
@@ -55,6 +55,6 @@ Use the [44 individual acceptance rows](SEMANTIC_RUBRIC.md) with the [original 4
 |---|---|---|
 | C1 | Observable conditions, failure paths and rubric | Independent review and implementation checks pending |
 | C2 | Updated [operating context](../../AGENTS.md), private setup and safe environment | Verify future agent runs follow it |
-| C3 | Four genuine local revisions confirmed; previous no-commit observation superseded | Submitted revision and access unverified |
+| C3 | Four genuine local revisions confirmed in Iteration 02; six through the Iteration 03 plan | Submitted revision and access unverified |
 | C4 | [Audit index](../audit/AUDIT_INDEX.md) separates retrospective and contemporary records | Earlier missing records remain unknown |
 | C5 | Current handoff, architecture, course status and evidence reconciled | Keep historical reports dated; reassess after fixes |

@@ -8,6 +8,7 @@ from typing import Any, Dict, Optional
 
 import streamlit as st
 
+from src.result_integrity import parse_json
 from ui.asset_loader import load_asset_pack
 from ui.data_service import (
     discover_run_files,
@@ -45,17 +46,8 @@ PAGES = (
 
 def _init_session_state(repo_root: Path) -> None:
     if "run_data" not in st.session_state:
-        run_files = discover_run_files(repo_root)
-        if run_files:
-            try:
-                st.session_state["run_data"] = load_json_file(run_files[0])
-                st.session_state["run_source_label"] = f"Saved Run: {run_files[0].parent.name}"
-            except (OSError, ValueError):
-                st.session_state["run_data"] = make_failed_run_payload("mock", "The saved result could not be read.")
-                st.session_state["run_source_label"] = "Unreadable saved result"
-        else:
-            st.session_state["run_data"] = load_example_run(repo_root)
-            st.session_state["run_source_label"] = "contracts/example_run.json (Illustrative)"
+        st.session_state["run_data"] = load_example_run(repo_root)
+        st.session_state["run_source_label"] = "contracts/example_run.json (Illustrative)"
     if "run_notice" not in st.session_state:
         st.session_state["run_notice"] = ""
     if "is_running_tribunal" not in st.session_state:
@@ -129,10 +121,9 @@ def main() -> None:
     repo_root = get_repo_root()
     pack = load_asset_pack(repo_root)
     _init_session_state(repo_root)
-    valid_result, result_message = validate_result_input(st.session_state["run_data"])
-    if not valid_result:
-        st.session_state["run_data"] = make_failed_run_payload("mock", result_message)
-        st.session_state["run_notice"] = result_message
+    # Clear the previous page immediately, including while a new run is pending.
+    output = st.empty()
+    started = False
 
     with st.sidebar:
         st.markdown("## ⚖️ TRIBUNAL AI")
@@ -221,7 +212,13 @@ def main() -> None:
                 )
             else:
                 target_mode = "live" if "Live" in exec_mode else "mock"
+                started = True
                 st.session_state["is_running_tribunal"] = True
+                st.session_state["run_data"] = make_failed_run_payload(
+                    target_mode, "Execution interrupted before a result was returned."
+                )
+                st.session_state["run_source_label"] = f"Backend Run ({target_mode})"
+                st.session_state["run_notice"] = ""
                 try:
                     with st.spinner(f"Running Tribunal in {target_mode} mode..."):
                         result_data, msg = try_run_backend_tribunal(
@@ -233,8 +230,8 @@ def main() -> None:
                     st.session_state["run_data"] = result_data
                     st.session_state["run_source_label"] = f"Backend Run ({result_data.get('run_id', target_mode)})"
                     st.session_state["run_notice"] = msg
-                except Exception as exc:
-                    failed_payload = make_failed_run_payload(target_mode, f"Unexpected UI execution error: {exc}")
+                except Exception:
+                    failed_payload = make_failed_run_payload(target_mode, "Unexpected UI execution error.")
                     st.session_state["run_data"] = failed_payload
                     st.session_state["run_source_label"] = f"Failed Run ({target_mode})"
                     st.session_state["run_notice"] = failed_payload["error"]
@@ -244,11 +241,14 @@ def main() -> None:
         st.markdown("---")
         st.markdown("### 3. Inspect Stored Run (`result.json`)")
         st.caption("Inspection only — loading a saved result does not execute models or validate as a charge sheet.")
-        saved_runs = discover_run_files(repo_root)
+        excluded = []
+        saved_runs = discover_run_files(repo_root, finalized_only=True, excluded=excluded)
+        if excluded:
+            st.warning(f"{len(excluded)} run folder(s) excluded: incomplete, inconsistent or unreadable.")
         if saved_runs:
             run_choices = {f"{p.parent.name}/result.json": p for p in saved_runs}
             selected_name = st.selectbox("Saved runs/", list(run_choices.keys()))
-            if st.button("Load Selected Run", width="stretch"):
+            if st.button("Load Selected Run", width="stretch") and not started:
                 try:
                     selected = load_json_file(run_choices[selected_name])
                     valid, message = validate_result_input(selected)
@@ -259,18 +259,18 @@ def main() -> None:
                         st.session_state["run_source_label"] = f"Saved Run: {selected_name}"
                         st.session_state["run_notice"] = f"Loaded unverified stored run `{selected_name}`."
                 except (OSError, ValueError):
-                    st.error("The selected result file could not be read.")
+                    st.error("Stored run is incomplete, inconsistent or unreadable. Active view unchanged.")
         else:
-            st.caption("No `runs/*/result.json` files found yet.")
+            st.caption("No finalized runs available. Incomplete or inconsistent folders are excluded.")
 
         result_upload = st.file_uploader(
             "Inspect Stored `result.json`",
             type=["json"],
             key="result_file_uploader",
         )
-        if result_upload is not None:
+        if st.button("Inspect Uploaded Result", width="stretch", disabled=result_upload is None) and not started:
             try:
-                parsed: Dict[str, Any] = json.loads(result_upload.read().decode("utf-8"))
+                parsed = parse_json(result_upload.getvalue().decode("utf-8"))
                 if isinstance(parsed, dict) and parsed.get("document_type") == "tribunal_charge_sheet":
                     st.error("This file is a `tribunal_charge_sheet` input, not a `result.json`. Submit it under Section 1 above.")
                 else:
@@ -281,42 +281,36 @@ def main() -> None:
                         st.session_state["run_data"] = parsed
                         st.session_state["run_source_label"] = f"Inspected Result: {result_upload.name}"
                         st.session_state["run_notice"] = f"Loaded unverified result `{result_upload.name}` for inspection."
-            except Exception as exc:
-                st.error(f"Invalid JSON result file: {exc}")
+            except (ValueError, RecursionError):
+                st.error("Invalid result JSON or duplicate keys. Active view unchanged.")
 
-        if st.button("Inspect Example Schema (`example_run.json`)", width="stretch"):
+        if st.button("Inspect Example Schema (`example_run.json`)", width="stretch") and not started:
             st.session_state["run_data"] = load_example_run(repo_root)
             st.session_state["run_source_label"] = "contracts/example_run.json (Illustrative)"
             st.session_state["run_notice"] = "Loaded structural illustration `contracts/example_run.json` (no agents executed)."
 
+        valid_result, result_message = validate_result_input(st.session_state["run_data"])
+        if not valid_result:
+            bad = st.session_state["run_data"]
+            mode = bad.get("mode") if isinstance(bad, dict) else "mock"
+            st.session_state["run_data"] = make_failed_run_payload(mode, result_message)
+            st.session_state["run_notice"] = result_message
+        run_data = st.session_state["run_data"]
         st.markdown("---")
         st.caption(f"**Active View:** {st.session_state.get('run_source_label', '')}")
+        st.caption(f"Run ID: `{run_data['run_id']}` · Mode: `{run_data['mode']}`")
         st.caption("Backend Status: " + ("Ready" if backend_ready else "Unavailable"))
 
-    if st.session_state.get("run_notice"):
-        st.info(st.session_state["run_notice"])
-
-    valid_result, result_message = validate_result_input(st.session_state["run_data"])
-    if not valid_result:
-        st.session_state["run_data"] = make_failed_run_payload("mock", result_message)
-        st.error(result_message)
-    run_data: Dict[str, Any] = st.session_state["run_data"]
-    _render_run_mode_and_state_banner(run_data)
-
-    if page == PAGES[0]:
-        render_case_overview(run_data, pack)
-    elif page == PAGES[1]:
-        render_evidence_registry(run_data, pack)
-    elif page == PAGES[2]:
-        render_advocate_arguments(run_data, pack)
-    elif page == PAGES[3]:
-        render_judge_reports(run_data, pack)
-    elif page == PAGES[4]:
-        render_validation_dashboard(run_data, pack)
-    elif page == PAGES[5]:
-        render_execution_logs(run_data, pack)
-    elif page == PAGES[6]:
-        render_download_reports(run_data, pack)
+    with output.container():
+        if st.session_state.get("run_notice"):
+            st.info(st.session_state["run_notice"])
+        _render_run_mode_and_state_banner(run_data)
+        renderers = (
+            render_case_overview, render_evidence_registry, render_advocate_arguments,
+            render_judge_reports, render_validation_dashboard, render_execution_logs,
+            render_download_reports,
+        )
+        renderers[PAGES.index(page)](run_data, pack)
 
 
 if __name__ == "__main__":
