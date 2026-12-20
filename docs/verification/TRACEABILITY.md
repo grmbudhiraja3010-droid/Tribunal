@@ -1,34 +1,60 @@
-# Requirements traceability
+# Requirements traceability · 20 December 2026
 
-Status is evidence-based for the offline implementation. “Partial” means at least one specified aspect remains unverified or unfinished. Test names refer to tests actually present; see the dated verification record for results. The professor's six Slide 8 items are audited separately in `docs/COURSE_COMPLIANCE.md`.
+Map the [specification](../../SPECIFICATION.md) to observed behavior. PASS is scoped to the stated offline check. PARTIAL indicates incomplete coverage, FAIL a demonstrated defect, UNVERIFIED missing evidence. P1–P8 and historical R ratings come from the [initial audit](../audit/OPENCODE_INITIAL_AUDIT.md). [Iteration 02](../iterations/02-specification.md) changed documentation only. [Course status](../COURSE_COMPLIANCE.md) covers deadlines and D1–D6.
 
-| Requirement | Implementation / artifact | Verification or remaining gap | Status |
+## Professor and workflow
+
+| ID | Status | Evidence | Remaining verification |
 |---|---|---|---|
-| PROF-01 | `src/evidence.py`, `main.py`, `contracts/charge_sheet_schema.json`, `app.py` | `test_charge_sheet_and_states.py`; independent frontend verification in `docs/qa/QA_REPORT.md` | PASS (offline) |
-| PROF-02 | `src/orchestrator.py`, `src/prompt_builder.py` | `test_end_to_end_controls.py` canary/barrier checks | PASS (offline) |
-| PROF-03 | `src/schemas.py`, `src/validators.py`, advocate contract | Unit and QA tests check structure; substantive admissions and entailment remain semantic | PARTIAL |
-| PROF-04 | `src/schemas.py`, `src/validators.py`, judge contract | Question/format tests; quality of reasons and flip assumption needs review | PARTIAL |
-| PROF-05 | Separate judge objects in `RunResult`; `ui/pages/judge_reports.py` | Independent QA reports three-column side-by-side rendering | PASS (offline) |
-| PROF-06 | `src/orchestrator.py`, lifecycle fields, frontend judgment display guard | Backend and frontend failure paths tested offline; contradictory failed-judge results are withheld. See `2026-12-19-frontend-fixes.md` | PASS (offline) |
-| PROF-07 | Local source and documentation | No deployed app or public repository; user prohibits publishing now | FAIL |
-| PROF-08 | `SPECIFICATION.md`, `AGENTS.md`, `docs/audit/` | Local Git initialized, but the read-only `.git` sandbox denied index creation; no commit | PARTIAL |
-| PROF-09 | `docs/audit/`, this specification and verification records | Seven stages documented for current iteration; historical details explicitly retrospective | PASS (documentation) |
-| PROF-10 | `SPECIFICATION.md`, `app.py`, `ui/pages/` | Independent QA reports input, lifecycle feedback and simultaneous comparison | PASS (offline) |
-| ENG-01 | `ChargeSheetInput`, `contracts/charge_sheet_schema.json` | `test_charge_sheet_and_states.py` | PASS |
-| ENG-02 | `accept_charge_sheet()` | Invalid inputs and saved result rejected before provider call in `test_charge_sheet_and_states.py` | PASS |
-| ENG-03 | `src/evidence.py` | Registry freshness and text comparison tests; provenance checked against original pack | PASS |
-| ENG-04 | `src/evidence.py`, `prompts/common.md` | Original fact and selected disallowed-source tests; detection of all unsupported text cannot be proven deterministically | PARTIAL |
-| ENG-05 | `src/schemas.py`, `src/validators.py`, generated schemas | Citation tests; classification accuracy is self-reported and semantic | PARTIAL |
-| ENG-06 | `Alternative`, `validate()`, JSON Schema constraints, `prompts/evaluator.md` | Four fields and explicit counterfactual/Mill alternative checks tested; omitted or mislabeled alternatives need semantic/human review | PARTIAL |
-| ENG-07 | `src/validators.py` | Question and exact coverage marker tests; marker does not demonstrate a substantive admission or answer | PARTIAL |
-| ENG-08 | `src/validators.py`, Pydantic | Unit and independent adversarial tests; known narrow-pattern bypasses remain | PASS for listed checks; not a semantic guarantee |
-| ENG-09 | `src/evaluator.py`, `src/orchestrator.py`, `prompts/evaluator.md` | Injected offline evaluator tests verify repair, semantic feedback and isolation; frontend wrapper now rejects incompatible settings. No live semantic evaluation or accuracy measurement | PARTIAL |
-| ENG-10 | `src/orchestrator.py`, `src/config.py` | Repair, barrier and partial judge tests | PASS (offline) |
-| ENG-11 | `RunResult`, manifest checkpoints, orchestration | Running/completed/failed/partial agent states tested; pending initialized and written before running | PASS (backend) |
-| ENG-12 | `src/orchestrator.py` | Simulated live-provider failure does not yield mock arguments or judgments | PASS (offline simulation) |
-| ENG-13 | Run directories, snapshots, manifest, attempts, reports | `test_charge_sheet_and_states.py` and pipeline tests; automatic resumption is not implemented | PASS for stated local persistence |
-| ENG-14 | `src/config.py`, `.gitignore`, `src/llm_client.py` | Secret representation and trusted-host tests; no output-token accounting beyond per-request limit; no security audit | PARTIAL |
-| ENG-15 | `src/llm_client.py`, `.env.example` | Offline injection tests; no live call or model compatibility test | PARTIAL |
-| ENG-16 | `src/schemas.py`, `src/contract_schemas.py`, `contracts/` | Regeneration drift and standard `jsonschema` validation tests; runtime has additional role and temporal checks | PASS for stated structural generation |
-| ENG-17 | `.gitignore`, protected originals, unchanged frontend | Inspect Git index and ignore rules before commit; no public upload | PASS subject to commit inspection |
-| ENG-18 | `tests/`, `docs/verification/`, local mock result | Dated verification record and mock artifact; full semantic/live assessment excluded | PASS (offline scope) |
+| PROF-01 | PASS (offline) | D1, P3; `test_charge_sheet_and_states.py` and `app.py` | Repeat upload on deployed build |
+| PROF-02 | PASS (offline) | D2, P1; `test_pipeline.py`, `test_end_to_end_controls.py` | Keep canaries for generation, reviews and repairs; see ENG-19 |
+| PROF-03 | PARTIAL | D3, P2; advocate schema and validators | R01–R05, substantive concessions and support |
+| PROF-04 | PARTIAL | D3, P2; judge schema and question checks | R06–R10 and framework-specific reasoning |
+| PROF-05 | PASS (offline) | D4; `judge_reports.py`, `test_ui_pages_smoke.py` | Recheck hosted layouts and separate exports |
+| PROF-06 | FAIL | D5, P4–P6; retained upload masks failure | Regress selection, persistence and filtering on all pages |
+| PROF-07 | UNVERIFIED | D6; no independent access record | Obtain permissions; verify URLs and deployed revision |
+| PROF-08 | PARTIAL | Local log and tracked files in [index](../audit/AUDIT_INDEX.md) | Confirm delivered revision, reviewer access and first build evidence |
+| PROF-09 | PARTIAL | Seven-stage index; early records retrospective | Preserve missing early provenance explicitly |
+| PROF-10 | PARTIAL | [Earlier design review](../qa/DESIGN_SPEC_AND_USABILITY_REPORT.md); P3–P5 | Recheck novice use and all seven pages through failure and rerender |
+
+## Case record
+
+Use the [44 individual acceptance rows](SEMANTIC_RUBRIC.md) with the [original 44 assessments](../audit/OPENCODE_INITIAL_AUDIT.md). The initial count remains **9 PASS, 35 PARTIAL**. No new substantive model assessment. R01–R05 and R07–R10 remain partial, R06 is an enum check, R11–R18 passed preservation checks, and R19–R44 remain partial. R19–R24 are open questions. The dashboard's parsed count and fixture tests do not establish semantic coverage.
+
+## Engineering
+
+| ID | Status | Implementation or test evidence | Gap or next check |
+|---|---|---|---|
+| ENG-01 | PASS (offline) | `ChargeSheetInput`, `charge_sheet_schema.json`, input tests | Retain wrong shape and unknown-field tests |
+| ENG-02 | PASS (offline) | `accept_charge_sheet`, invalid-input call counter | Retain reordered, altered and result-file cases |
+| ENG-03 | PASS (offline) | Registry freshness and provenance tests, P1 | Verify original source during installation |
+| ENG-04 | PARTIAL | P2, `prompts/common.md`, `src/validators.py` | Paraphrased hindsight and excluded-source coverage |
+| ENG-05 | PARTIAL | P2, `Claim` and citation checks | Verify entailment and unstructured assertions |
+| ENG-06 | PARTIAL | `Alternative`, `test_semantic_and_retry_regressions.py` | Match each visible option to complete individual analysis |
+| ENG-07 | PARTIAL | P2 and marker-only cases in `test_backend_validators_adversarial.py` | Assess actual admissions and assigned answers |
+| ENG-08 | PASS (listed mechanical checks) | Validators, unit and adversarial negative cases | P2 remains outside these guarantees |
+| ENG-09 | PARTIAL | Injected review, isolation and error tests | Real evaluator accuracy and unknown-status presentation unverified |
+| ENG-10 | PASS (offline) | `test_semantic_and_retry_regressions.py`, `test_pipeline.py` | Keep provider, role and evaluator budgets distinct |
+| ENG-11 | PARTIAL | Backend state and peer preservation tests pass; P5/P6 | Enforce consistent final lifecycle across consumers |
+| ENG-12 | PASS (offline simulation) | `test_backend_contract_integration.py`, uploaded-source warning tests | No live execution established; P4 is a separate display failure |
+| ENG-13 | FAIL | P6, `src/orchestrator.py:save` and result discovery | Reconcile required files, storage errors and reopening |
+| ENG-14 | PARTIAL | `test_config.py`, concurrent budget tests | Release secret review, usage and deployment controls pending |
+| ENG-15 | PARTIAL | Mocked SDK and injected provider tests | Actual schema compatibility, pricing and latency unknown |
+| ENG-16 | PARTIAL | Draft 2020-12 and generator tests pass; audit E7 | QA subset checker misses constraints; align coverage claims |
+| ENG-17 | PARTIAL | `.gitignore`, current tracked inventory, Iteration 02 file checks | Rights and release-history review still required |
+| ENG-18 | PASS (offline scope) | [Iteration 02 verification](../iterations/02-specification.md), one conditional skip | No live or hosted assurance |
+| ENG-19 | FAIL | P8, `src/evidence.py:profile` accepts empty/swapped extracts | Compare exact assigned sections and test truncation before calls |
+| ENG-20 | FAIL | P4, `app.py` reprocesses retained upload | Enforce new-run precedence through navigation and exports |
+| ENG-21 | FAIL | P5, `ui/data_service.py`, evidence registry | Reject contradictory imports and exclude failed-role contributions |
+| ENG-22 | FAIL | P7, [private setup](../architecture/ASSET_DISTRIBUTION.md) | Source export fails alone; clean install with authorized bundle unverified |
+| ENG-23 | FAIL | Audit E16; shared discovery, downloads and execution logs | Require per-session access control and independent two-session checks |
+
+## C1–C5 follow-up
+
+| Finding | Change in Iteration 02 | Remaining evidence |
+|---|---|---|
+| C1 | Observable conditions, failure paths and rubric | Independent review and implementation checks pending |
+| C2 | Updated [operating context](../../AGENTS.md), private setup and safe environment | Verify future agent runs follow it |
+| C3 | Four genuine local revisions confirmed; previous no-commit observation superseded | Submitted revision and access unverified |
+| C4 | [Audit index](../audit/AUDIT_INDEX.md) separates retrospective and contemporary records | Earlier missing records remain unknown |
+| C5 | Current handoff, architecture, course status and evidence reconciled | Keep historical reports dated; reassess after fixes |
