@@ -17,7 +17,7 @@ def get_judicial_css():
     :root {--ink:#0F1E36;--paper:#FAF7F0;--gold:#B59449;--rule:#D8D1C1}
     .stApp {background:var(--paper);color:var(--ink)}
     [data-testid=stHeader] {background:transparent;height:2rem}
-    .stMainBlockContainer {max-width:1240px;padding:2.3rem 3rem 5rem}
+    .stMainBlockContainer {max-width:1240px;padding:2rem 3rem 3rem}
     h1,h2,h3,.wordmark,.question {font-family:Georgia,'Times New Roman',serif!important;
         font-weight:500!important;color:var(--ink);letter-spacing:-.025em;line-height:1.16}
     .mast {display:flex;justify-content:space-between;align-items:center;gap:1rem;
@@ -25,7 +25,7 @@ def get_judicial_css():
     .wordmark {font-size:2rem;letter-spacing:-.045em}
     .mast svg {vertical-align:middle;margin-right:10px}
     .kicker,.mast small {font:700 .82rem/1.5 sans-serif;letter-spacing:.12em;color:#775B23;text-transform:uppercase}
-    .question {font-size:clamp(2rem,3.6vw,3.15rem);max-width:26ch;margin:12px 0 16px}
+    .question {font-size:clamp(2rem,3.6vw,3rem);max-width:26ch;margin:8px 0 12px}
     .deck {font:1.1rem/1.55 Georgia,serif;color:#374A63;max-width:59ch}
     .bodycopy {white-space:pre-line;font-size:1rem;line-height:1.62;color:#223550;overflow-wrap:anywhere}
     .verdict-seal {background:#E8EEF4;color:var(--ink);padding:.7rem .8rem;font-weight:700;

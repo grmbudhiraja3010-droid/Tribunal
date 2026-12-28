@@ -33,7 +33,7 @@ class TestUIPagesSmoke(unittest.TestCase):
         self.assertFalse(at.exception, f"Initial AppTest raised: {at.exception}")
 
         # Execute a fresh offline mock run through the primary case action
-        run_btn = next(b for b in at.button if b.label == "Run Tribunal")
+        run_btn = next(b for b in at.button if b.label == "Explore offline demonstration")
         run_btn.click()
         at.run()
         self.assertFalse(at.exception, f"Run Tribunal raised: {at.exception}")
@@ -59,12 +59,12 @@ class TestUIPagesSmoke(unittest.TestCase):
                 self.assertIn("VERDICT: JUSTIFIED", rendered_html)
                 self.assertIn("VERDICT: NOT JUSTIFIED", rendered_html)
 
-        # Verify Upload Charge-Sheet JSON mode disables Run Tribunal until a valid charge sheet is uploaded
-        input_radio = next(r for r in at.radio if r.label == "Input Source")
-        input_radio.set_value("Upload Charge-Sheet JSON")
+        # The demonstration requires a valid sheet when upload is selected.
+        input_radio = next(r for r in at.radio if r.label == "Charge sheet")
+        input_radio.set_value("Upload a charge sheet")
         at.run()
         self.assertFalse(at.exception)
-        run_btn_disabled = next(b for b in at.button if b.label == "Run Tribunal")
+        run_btn_disabled = next(b for b in at.button if b.label == "Explore offline demonstration")
         self.assertTrue(run_btn_disabled.disabled)
 
         # Switch to Example Schema illustration via button (inspection only)

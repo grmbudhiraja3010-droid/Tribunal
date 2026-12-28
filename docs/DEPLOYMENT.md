@@ -1,6 +1,14 @@
 # Private course deployment runbook
 
-**Prepared only.** Deployment, publication and further spending require owner authorization. The target is one Python 3.13 application with a version selector on one persistent server. Use a separate public source repository review and a protected application URL. Verify that restricted professor access meets the course's availability requirement before release.
+**Recommended route: one institution-approved Windows host with persistent private storage, behind the institution's authenticated HTTPS proxy.** Run the existing Python 3.13 Streamlit app with both versions and offline demonstration enabled. No provider key is needed. Publish the source only after a separate rights and history review. Confirm protected app access satisfies the professor before publishing either URL.
+
+## Streamlit Community Cloud assessment · 29 December 2026
+
+- [Repository and Python setup](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy) is straightforward, but [dependency discovery](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/app-dependencies) selects one dependency file. A future Cloud setup would need to include `requirements-ui.txt` from `requirements.txt` or otherwise install both. The current host command installs both explicitly.
+- [Private viewer invitations](https://docs.streamlit.io/deploy/streamlit-community-cloud/share-your-app) and [server-side secrets](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management) are supported. They do not provide rights to process or display the pack. A public source checkout lacks ten required files. Cloud would need an approved separate private provisioning service at startup; the reviewed setup has no such integration. Do not put the pack in public Git or use secret settings as an asset store.
+- [Local file persistence is not guaranteed](https://docs.streamlit.io/develop/concepts/connections/connecting-to-data). The app's private session directories isolate disk discovery and inline exports, but cannot make Cloud storage durable or guarantee a one-use permit across restarts. Hosted-mode local tests are not evidence of Cloud isolation. Keep paid mode disabled and withhold all provider keys for the demonstration regardless of host.
+
+The institution host can provision read-only assets and private storage directly and use existing identity controls. Iteration 11 adds a headless default; it needs no platform-specific SDK, changes to release assets, or new service.
 
 ## Preflight and private provisioning
 

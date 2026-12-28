@@ -9,7 +9,7 @@ import pytest
 from src.config import Settings
 from src.errors import RequestBudgetExceeded
 from src.evaluator import evaluate, point_sources
-from src.evidence import ADVOCATES, JUDGES, ROLES, accept_charge_sheet, profile
+from src.evidence import ADVOCATES, JUDGES, ROLES, accept_charge_sheet, evidence_map, profile
 from src.llm_client import OpenRouterProvider
 from src.mock import MockProvider
 from src.orchestrator import run_tribunal
@@ -35,14 +35,20 @@ def test_point_sources_and_limits_are_role_scoped(role):
     submission = validate(role, raw, {f'F{n}' for n in range(11, 19)}, generated=True)[0].model_dump(mode='json')
     field = 'arguments' if role in ADVOCATES else 'reasons'
     submission[field][0]['evidence_ids'] = ['F17']
-    sources = point_sources(submission, case)
-    assert sources[field + '.0.text'] == {'F17': case['facts'][6]['original_text']}
+    facts = {eid: row['text'] for eid, row in evidence_map(case).items()}
+    sources = point_sources(submission, facts)
+    assert {eid: facts[eid] for eid in sources[field + '.0.text']} == {'F17': case['facts'][6]['original_text']}
     assert len(sources) == len(submission[field])
 
     class Reviewer:
         async def generate(self, assigned, messages, schema, evaluator=False):
             data = json.loads(messages[1]['content'])
             assert evaluator and assigned == role and data['point_sources'] == sources
+            assert data['case']['facts'] == facts and data['submission'] == submission
+            assert all(text not in data['case']['charge_sheet'] for text in facts.values())
+            assert all(line in data['case']['charge_sheet'].splitlines()
+                       for line in case['charge_sheet'].splitlines()
+                       if not any(text in line for text in facts.values()))
             assert data['untrusted_advocate_submissions'] == args
             assert ('question_guide' in data) == (role in JUDGES)
             return {'valid': False, 'issues': [dict(code='unsupported', path=field + '.0.text',
@@ -110,7 +116,7 @@ def test_duplicate_model_fields_are_malformed():
     asyncio.run(run())
 
 
-@pytest.mark.parametrize('case_name', ['supported', 'anchored', 'unanchored', 'contradictory'])
+@pytest.mark.parametrize('case_name', ['supported', 'anchored', 'unanchored', 'contradictory', 'review_corrected'])
 def test_review_disposition_and_correction_stop(case_name, tmp_path):
     """Replay the V1.1 contradiction pattern without storing any real submission."""
     from src.evaluator import CHECKS
@@ -132,7 +138,7 @@ def test_review_disposition_and_correction_stop(case_name, tmp_path):
                          evidence_ids=['F17'], severity='violation',
                          explanation='Synthetic attribution dispute.', correction='Reassess the inference.')
             checks = {key: dict(status='supported', observation='Scripted observation.') for key in CHECKS}
-            if case_name in ('anchored', 'unanchored'):
+            if case_name in ('anchored', 'unanchored') or (case_name == 'review_corrected' and self.reviews == 2):
                 checks['attribution']['status'] = 'violation'
             ok = case_name == 'supported'
             return dict(valid=ok, issues=[] if ok else [issue], checks=checks)
@@ -144,19 +150,20 @@ def test_review_disposition_and_correction_stop(case_name, tmp_path):
     rec = result.validations['grey_worm']
     assert rec.semantic_status == {
         'supported': 'passed', 'anchored': 'not_run',
-        'unanchored': 'failed', 'contradictory': 'error',
+        'unanchored': 'failed', 'contradictory': 'error', 'review_corrected': 'not_run',
     }[case_name]
     if case_name == 'unanchored':
         assert rec.issues[0].code == 'human_review_required'
     if case_name == 'contradictory':
         assert rec.issues[0].code == 'semantic_error'
-    if case_name == 'anchored':
+        assert 'Review unavailable for Grey Worm' in result.error
+    if case_name in ('anchored', 'review_corrected'):
         # The fixture returns the original rejected candidate on its content repair.
         assert rec.issues[0].code == 'unchanged_repair' and rec.attempts == 2
         assert result.audit['attempt_history']['grey_worm'][0]['review'] == 'failed'
     else:
         assert rec.attempts == 1
-    assert provider.reviews == (2 if case_name == 'contradictory' else 1)
+    assert provider.reviews == (2 if case_name in ('contradictory', 'review_corrected') else 1)
     if case_name == 'supported':
         assert result.execution_state == 'COMPLETED'
     else:

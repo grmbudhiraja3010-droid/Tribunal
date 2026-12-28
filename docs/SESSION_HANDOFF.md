@@ -1,7 +1,10 @@
-# Tribunal handoff · 28 December 2026
+# Tribunal handoff · 29 December 2026
 
-**Current · [Iteration 10 verification](verification/ITERATION_10_VERIFICATION.md) · PARTIAL.**
-Owner plan `f559358` follows `fb0d51e`. OpenCode's changes await owner review.
+**Current · [Iteration 11](iterations/11-final-release.md) · PARTIAL.**
+Owner plan and clean baseline `ba07f5a`. The working tree has offline-only evidence and reviewer prompt changes, clearer first-visit actions, and synthetic README screenshots. The two earlier live panels still have substantive defects. D3 remains partial; D6 awaits authorization, rights, provisioning and remote verification. See the [institutional-host procedure](DEPLOYMENT.md) and [course comparison requirements](COURSE_COMPLIANCE.md#versions-and-comparison). Stop for owner review; paid activity remains closed.
+
+**Previous · [Iteration 10 verification](verification/ITERATION_10_VERIFICATION.md) · PARTIAL.**
+Owner plan `f559358` followed `fb0d51e`; implementation was committed as `7377e87`.
 The [guide](USER_GUIDE.md) covers four sections. Keep the three original bundles,
 six judgment reports, freeze, receipts and five calibration probes private in
 `runs/iteration10-f559358/`. V2.1 and V1.2 completed under identical conditions;
@@ -12,8 +15,7 @@ against the private reports. No academic approval or collective verdict.
 
 USD 0.587494180 reconciled. Paid activity closed. No release actions authorized.
 Use the [deployment runbook](DEPLOYMENT.md) only after resolving rights, private
-provisioning, hosted controls and owner authorization. Pause before Iteration 11;
-require a genuine owner commit and plan for a new development run.
+provisioning, hosted controls and owner authorization.
 
 **Previous · [Iteration 09 verification](verification/ITERATION_09_VERIFICATION.md).**
 Owner plan `46050de`, implementation subsequently committed as `fb0d51e`. Both versions completed

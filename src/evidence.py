@@ -12,19 +12,19 @@ ROLES = ADVOCATES + JUDGES
 # validated private registry; no annotation is an independent premise.
 _BOUNDARIES = {
     'F11': ('Daenerys', 'command', 'claimed throne; commanded Drogon, Unsullied and Dothraki',
-            'universal obedience, guards, lawful title, Jon commanding those forces, no institutions'),
+            'universal obedience, guards, lawful title, Jon commanding those forces, absence or collapse of institutions'),
     'F12': ('Daenerys', 'attack', 'continued after surrender; many soldiers and civilians killed',
             'exact toll, intentions, loss of public authority or certainty of recurrence'),
     'F13': ('Jon / Grey Worm', 'witness / execution', 'Jon saw destruction and Grey Worm execute surrendered soldiers under her authority',
             'exact private orders or rejection of every dissenter'),
     'F14': ('Daenerys', 'speech', 'announced plans to free other lands in the same way',
             'timetable, specific future victims, promised massacres, Jon hearing or understanding the speech'),
-    'F15': ('Tyrion / Jon', 'warning / plea', 'warning, request for mercy and refusal as Jon understood it',
-            'instruction to kill, certain danger, verbatim refusal or failure of all dialogue'),
+    'F15': ('Tyrion / Jon', 'warning / plea', 'Tyrion warned Jon; Jon asked for mercy and interpreted the answer',
+            'a mercy appeal by Tyrion, an instruction to kill, certain danger, a verbatim refusal or failure of all dialogue'),
     'F16': ('Jon / Daenerys', 'encounter', 'alone; no attack on Jon, trial or warning',
             'weapon status, legal authority, absence of alternatives or institutional collapse'),
     'F17': ('Jon', 'relationships and claim', 'love, oath, competing claim repeatedly disavowed',
-            'exclusive title, ambition, actual motive, certain gain or future unrest'),
+            'exclusive title, ambition, actual motive, whether Jon later gained power or whether unrest followed'),
     'F18': ('Daenerys', 'earlier conduct', 'liberation, fight against the dead and losses',
             'excuse for later violence, proof of motive or personal admissions by others'),
 }

@@ -2,9 +2,29 @@
 
 This course project helps a student examine a disputed decision. Four advocates make separate arguments from the same record. Three judges apply different ethical frameworks to all four arguments. The student compares their reasons and makes the final decision.
 
+## How to use the Tribunal
+
+1. **First visit:** Open **The case**, read the question and expand **How to use** and **Agreed evidence · F11–F18**.
+2. **Charge sheet:** Start with **Use the included charge sheet**. To submit it yourself, choose **Upload a charge sheet**, click **Download charge sheet (.json)** and upload that file unchanged.
+3. **Version:** Choose **V1 · One shared model** or **V2 · Seven distinct models** under **Tribunal version**. Both use the same case, roles and rules.
+4. **Free demonstration:** Click **Explore offline demonstration**. It shows the complete workflow using fixed examples and makes no model calls.
+5. **Live run:** If authorized, choose **Live execution** under **How to run**, review the cost notice, check **I authorize this paid run**, and click **Run Tribunal**. The hosted demonstration can have live mode disabled.
+6. **Arguments:** Open **Arguments** to read Defense and Prosecution. Expand each evidence reference to see what supports the argument.
+7. **Judgments:** Compare **Duty and Right**, **Harm and Liberty**, and **Power and Responsibility**. Each judge gives a separate opinion. The final assessment is yours.
+8. **Evaluation and downloads:** Open **Evaluation and audit** to see which submissions are available and how they were reviewed. A model review can miss errors. Download **Full Dossier (.md)**, **Run Snapshot (.json)** or an individual report.
+9. **Failure or previous result:** Keep any available reports and read the failure message before trying again. Under **Review previous results**, use **Load Selected Run** for a saved local bundle or upload a result and click **Inspect Uploaded Result**. Previous files are marked unverified and opening one makes no model calls.
+
+*The screenshots use a fictional bridge example to show the interface without reproducing the private course case.*
+
+![The case: charge-sheet options, version selection and the offline demonstration button](docs/images/tribunal-start.png)
+
+![Judgments: three separate ethical opinions about the fictional bridge closure](docs/images/tribunal-judgments.png)
+
+**What changed between V1 and V2?** In the [matched Iteration 10 runs](docs/verification/ITERATION_10_VERIFICATION.md#requirement-review), V1.2 met 3 of 44 engineering review items and V2.1 met 12. V1's first attempt stopped before judging when the reviewer returned contradictory responses. V1.2 and V2.1 both completed, but both contained unsupported reasoning. The Mill-inspired opinions differed; the other two pairs reached the same verdict. This is one completed panel per version, without independent academic grading. It does not establish that V2 generally improves quality or that different models will disagree.
+
 ## For the course reviewer
 
-Start with the [user guide](docs/USER_GUIDE.md), [Iteration 10 results](docs/verification/ITERATION_10_VERIFICATION.md) and [private deployment procedure](docs/DEPLOYMENT.md). This is a local release candidate. Academic approval and public release remain open.
+Start with the [user guide](docs/USER_GUIDE.md), [Iteration 11 record](docs/iterations/11-final-release.md) and [private deployment procedure](docs/DEPLOYMENT.md). This is a local release candidate. Academic approval and public release remain open.
 
 | Checkpoint · 22 December 2026, 12:00 | Final · 29 December 2026, 23:55 |
 |---|---|
@@ -38,7 +58,7 @@ $env:RUNS_DIR = 'runs'
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-Choose the bundled sheet or upload the unchanged template. Select **Tribunal version**, keep **Backend Mock (Offline)** selected, click **Run Tribunal**, then open **Arguments** and **Judgments**. **Evaluation and audit** shows model assignments and downloads. A selector change stages the next run. A new execution becomes active even if it fails. To inspect an older result, click **Load Selected Run** or **Inspect Uploaded Result**. Inspected files remain unverified. Stop Streamlit with `Ctrl+C`.
+Open `http://localhost:8501` and follow [How to use the Tribunal](#how-to-use-the-tribunal). A new run replaces the active result even if it fails. Stop Streamlit with `Ctrl+C`.
 
 Check a local bundle without invoking agents using `.\.venv\Scripts\python.exe main.py --inspect-run "runs\<run_id>"`, substituting the actual directory. The app excludes incomplete or inconsistent folders. Keep them private for diagnosis. Use a disposable `RUNS_DIR` for `.\.venv\Scripts\python.exe -m pytest -q -rs --tb=short`.
 

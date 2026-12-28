@@ -15,7 +15,7 @@ Map the [specification](../../SPECIFICATION.md) to observed behavior. PASS is sc
 | PROF-07 | UNVERIFIED | D6; no independent access record | Obtain permissions; verify URLs and deployed revision |
 | PROF-08 | PARTIAL | Local log and tracked files in [index](../audit/AUDIT_INDEX.md) | Confirm delivered revision, reviewer access and first build evidence |
 | PROF-09 | PARTIAL | Seven-stage index; early records retrospective | Preserve missing early provenance explicitly |
-| PROF-10 | PARTIAL | [Earlier design review](../qa/DESIGN_SPEC_AND_USABILITY_REPORT.md); P3 and four-section Chrome and AppTest failure/navigation checks | Recheck novice use and remote hosting |
+| PROF-10 | PARTIAL | [Earlier design review](../qa/DESIGN_SPEC_AND_USABILITY_REPORT.md); P3 and [Iteration 11 Chrome and AppTest checks](../iterations/11-final-release.md#usability-and-release) | Independent novice use and remote hosting remain unverified |
 | PROF-11 | PARTIAL | [SDK interception](../../tests/unit/test_dual_version.py), [same-app switch](../../tests/integration/test_dual_version_ui.py), live one/seven identities and complete panels on Iteration 10 freeze | Hosted access and independent review pending |
 
 ## Case record
@@ -34,7 +34,7 @@ Use the [44 individual acceptance rows](SEMANTIC_RUBRIC.md) with the [original 4
 | ENG-06 | PARTIAL | Five distinct required rows for Grey Worm and Mill; [counterfactual projection tests](../../tests/unit/test_reliability.py) | Check options introduced elsewhere and quality of tradeoffs |
 | ENG-07 | PARTIAL | P2 and marker-only cases in `test_backend_validators_adversarial.py` | Assess actual admissions and assigned answers |
 | ENG-08 | PASS (listed mechanical checks) | Validators, unit and adversarial negative cases | P2 remains outside these guarantees |
-| ENG-09 | PARTIAL | Previous 40 edits retired to development, [24 new edits](../../tests/unit/test_calibration10.py) and five live probes | [Calibration](EVALUATOR_CALIBRATION.md) needs independent labels and a larger sample |
+| ENG-09 | PARTIAL | Prior probes in [calibration](EVALUATOR_CALIBRATION.md); [Iteration 11](../iterations/11-final-release.md#reviewer-request-size) replayed contradictions and reduced duplicate input | No live cost or improved semantic accuracy measured for the new prompts |
 | ENG-10 | PARTIAL | Live bounds respected; 11 scoped corrections on Iteration 10 freeze; reconstruction, repeat stop and tamper checks | Reviewer contradictions blocked V1.1; repaired prose still requires inspection |
 | ENG-11 | PASS (offline) | Backend, UI, saved state and CLI checks; zero, two and three accepted judgments | Recheck live/provider failures only with authorization |
 | ENG-12 | PASS (tested cases) | P4 regressions; both Iteration 08 partial bundles reopened with the two eligible judgments and visible failure | Verify hosted failure paths |

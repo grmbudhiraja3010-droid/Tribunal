@@ -1,4 +1,6 @@
 """Read-only views for accepted submissions and visible failures."""
+import re
+
 import streamlit as st
 
 from src.evidence import ADVOCATES, JUDGES, ROLES
@@ -12,13 +14,16 @@ GUIDANCE = {
     'request_budget_exhausted': 'Check request limits, reservations and provider receipts before another run.',
     'transport_error': 'The provider timed out or could not be reached. Reconcile charges before retrying.',
     'malformed_model_output': 'The model returned an incomplete or invalid submission. Inspect its attempt history.',
-    'semantic_error': 'Review was unavailable. Check the reviewer configuration.',
+    'semantic_error': 'Review was unavailable. The reviewer did not reach a usable decision on this submission.',
     'human_review_required': 'A reviewer raised an unresolved question. A person must inspect the source.',
 }
 
 
 def copy(text):
-    st.markdown(f'<div class="bodycopy">{safe_text(text)}</div>', unsafe_allow_html=True)
+    # Support simple emphasis without enabling links, images or imported HTML.
+    text = re.sub(r'(\*\*|__)(\S[^\n]*?)\1', r'<strong>\2</strong>', safe_text(text))
+    text = re.sub(r'`([^`\n]+)`', r'<code>\1</code>', text)
+    st.markdown(f'<div class="bodycopy">{text}</div>', unsafe_allow_html=True)
 
 
 def status(record):
@@ -30,11 +35,14 @@ def status(record):
 
 def detail(role, data, pack):
     record = data.get('validations', {}).get(role, {})
-    st.caption(('Format checked · ' if record.get('valid') else '') + status(record))
+    if record:
+        st.caption(status(record))
     judge = role in JUDGES
     if not is_role_validated(data, role):
         state = data.get('agent_states', {}).get(role, 'Unavailable')
         if judge:
+            if record.get('semantic_status') == 'error':
+                state = 'REVIEW UNAVAILABLE'
             if data.get('execution_state') == 'FAILED' and state == 'SKIPPED':
                 state = 'EXECUTION FAILED · SKIPPED'
             st.markdown(f'<div class="verdict-seal unavailable">{safe_text(state)} — NO VERDICT</div>',
@@ -109,19 +117,21 @@ def judgments(data, pack):
 def audit(data, pack):
     st.title('Evaluation and audit')
     meta = data['audit']
-    st.write('Format and reference checks cannot establish factual support. Model review is fallible. Academic approval requires a person.')
+    st.write('See which submissions are available and whether an independent model reviewed them. A passing check does not guarantee the reasoning is sound.')
     rows = []
     for role in ROLES:
         rec = data.get('validations', {}).get(role, {})
-        rows.append((role.replace('_', ' ').title(), data.get('agent_states', {}).get(role, 'Unknown'),
-                     rec.get('attempts', '—'), status(rec)))
-    st.markdown(render_judicial_table_html(('Participant', 'State', 'Attempts', 'Model review'), rows), unsafe_allow_html=True)
-    with st.expander('Run identity and model assignments'):
+        state = {'COMPLETED': 'Available', 'FAILED': 'Withheld', 'SKIPPED': 'Not started'}.get(
+            data.get('agent_states', {}).get(role), 'Unavailable')
+        rows.append((role.replace('_', ' ').title(), state, status(rec) if rec else '—'))
+    st.markdown(render_judicial_table_html(('Participant', 'Submission', 'Model review'), rows), unsafe_allow_html=True)
+    render_download_reports(result_for_display(data), pack)
+    with st.expander('Advanced: run identity and model assignments'):
         copy(f"Case TRB-JS-001 · {data['run_id']} · {meta.get('version', 'Version unavailable')} · {data['mode']}")
         for role, model in meta.get('participant_models', {}).items():
             copy(f"{role.replace('_', ' ').title()} · {model}")
         copy('Reviewer · ' + str(meta.get('evaluator_model') or 'Disabled or unavailable'))
-    with st.expander('Structural validation, evidence and repair history'):
+    with st.expander('Advanced: evidence checks and repair history'):
         st.write('Acceptance records the configured checks. Open each point to compare its claim with the source. '
                  'A valid reference establishes the identity of the fact. Its interpretation still needs review.')
         for role, rec in data['validations'].items():
@@ -135,7 +145,7 @@ def audit(data, pack):
             for issue in rec['issues']:
                 copy(f"{issue['code']} · {issue['path']}")
                 copy(GUIDANCE.get(issue['code'], 'Review the cited field and original evidence before proceeding.'))
-    with st.expander('Timing, tokens and provider charges'):
+    with st.expander('Advanced: timing, tokens and provider charges'):
         copy(f"Elapsed seconds: {meta.get('elapsed_seconds') or 'Unavailable'}")
         usage = meta.get('usage')
         if not usage:
@@ -151,4 +161,3 @@ def audit(data, pack):
             for call in usage.get('calls', []):
                 copy(f"{call.get('role')} · {'Review' if call.get('evaluator') else 'Generation'} · "
                      f"{call.get('elapsed_seconds', 'Unknown')} s · USD {call.get('cost_usd') if call.get('cost_usd') is not None else 'unknown'}")
-    render_download_reports(result_for_display(data), pack)

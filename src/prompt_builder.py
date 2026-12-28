@@ -14,7 +14,7 @@ TOPICS = {
     'proportionality': ('jon_snow', 'mill'), 'responsibility': ('grey_worm', 'arendt'),
 }
 QUESTION_GUIDE = {
-    30: 'Unnamed neutral rule, universal application and possible self-defeat.',
+    30: 'State the actor’s maxim as an impartial rule with no names or unique identifiers. Test universal application and possible self-defeat.',
     31: 'Respect for Daenerys AND those at risk. Could protection respect both?',
     32: 'Test immediacy, defense and unilateral punishment against F16.',
     33: 'Compare normal duty with hypothetical institutional failure. Authority is unknown.',
@@ -46,11 +46,13 @@ def guidance(role, case):
 
 # Keep framework-specific instructions out of the other judges' requests.
 JUDICIAL_TASK = {
-    'kant': 'Q30 generalize the actor’s rule for acting under uncertainty, then test it universally; '
-            'do not simply state your preferred rule. Q31 assess respect for the person killed AND people at risk. '
+    'kant': 'Q30 state the actor’s maxim without names or unique identifiers: specify the circumstances, '
+            'action and purpose as a rule anyone could use. Test that rule universally, including possible self-defeat, '
+            'rather than substituting your preferred rule. Q31 assess respect for the person killed AND people at risk. '
             'Q32 test defense of others even without an attack on Jon. Q33 compare ordinary authority with assumed failure. '
             'Q34 apply that same rule to Grey Worm killing Jon under equal uncertainty.',
-    'mill': 'Q35 estimate severity, likelihood in words and timing separately. Explain what F14 leaves open. '
+    'mill': 'Q35 estimate severity, likelihood in words and timing separately. F14 is an announced campaign, '
+            'not an explicit commitment to massacres. Explain the link from past conduct to a possible future harm. '
             'Q36 compare your five rows without inferring impossibility from command. '
             'Q37 weigh risks of the killing as possibilities. Q38 connect F18 and F12 to liberty over time. '
             'Q39 compare two general rules if institutions failed.',
@@ -70,13 +72,17 @@ ADMISSION_GUIDE = {
         'profile concessions. Explicitly admit each in first person. Do not attach F IDs to those concessions. '
         'Separately, F16 says no attack, warning or trial, F17 gives bonds and F15 a warning. '
         'A5 is a prediction of possible turmoil (F11, F17), never a known consequence. '
-        'State your risk judgment as a belief. Explain what you feared and why despite uncertainty.'),
+         'State your risk judgment as a belief. Explain what you feared and why despite uncertainty. '
+         'You may discuss disavowing the claim (F17), but cannot know at the decision whether you later gained power.'),
     'tyrion': (
         'A1–A4 are personal profile concessions only: your part in bringing her to power, betrayal of Varys, '
         'repeated misjudgments and need to atone. State them individually and explain the bias. No fact IDs '
         'for those concessions. A5–A6: predictions are not proof and the outcome otherwise cannot be known. '
-        'Do not assert that institutions had collapsed or that no option could work as facts.'),
+         'In F15 you gave the warning; Jon, not you, asked for mercy. '
+         'Do not assert that institutions had collapsed or that no option could work as facts.'),
     'daenerys': (
+        'Speak as Daenerys in the first person throughout your own account, including audit claims and option rows. '
+        'Use third person for other people or when expressly quoting an opponent. '
         'A1–A2 acknowledge continuing the attack AFTER surrender and killing ordinary people explicitly (F12). '
         'A3 distinguish the announced further campaigns (F14) from the inference of further wars. '
         'A4 concede dissenters had GOOD REASON to fear you, explaining why (inference from F12, F13, F15); '
@@ -85,9 +91,9 @@ ADMISSION_GUIDE = {
         '(inference from F11–F13). Do not minimize those harms.'),
     'grey_worm': (
         'A1 acknowledge command responsibility for atrocities (F11–F13). A2 own your execution of surrendered '
-        'prisoners explicitly (F13), without excusing it. A3 grief AND loyalty bias you; A4 very few neutral '
-        'institutions remained. Label A3 and A4 as profile concessions only, with no fact IDs. '
-        'Do not assert their factual certainty, or use them as independent proof.'),
+        'prisoners explicitly (F13), without excusing it. A3 own how grief AND loyalty may bias you. '
+        'A4 acknowledge that you saw few plausible neutral institutions remaining; that is your perspective, '
+        'not an established collapse. Use no fact IDs for A3 or A4. Speak naturally without mentioning a profile or admission instructions.'),
 }
 
 
@@ -106,7 +112,9 @@ def generation_schema(role, role_profile):
     for key, instruction in {
         'feasibility': 'Practical step and obstacle specific to this option. Conditional where unknown.',
         'time_available': 'Explain what time this step needs and whether the record establishes that window.',
-        'control_of_forces': 'Name Daenerys, Drogon and armies. Explain the practical constraint, without assuming obedience.',
+        'control_of_forces': ('Say that you commanded Drogon and the armies (F11) and explain the constraint.'
+                              if role == 'daenerys' else
+                              'Name Daenerys, Drogon and armies. Explain the practical constraint, without assuming obedience.'),
         'failure_consequences': 'Who could suffer what harm if this action failed? No guarantees.',
         'evidence_ids': 'Include F11 for command and relevant facts supporting this option.',
     }.items():

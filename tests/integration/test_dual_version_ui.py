@@ -14,8 +14,8 @@ def launch():
     return app
 
 
-def execute(app):
-    next(b for b in app.button if b.label == 'Run Tribunal').click().run()
+def execute(app, label='Explore offline demonstration'):
+    next(b for b in app.button if b.label == label).click().run()
     assert not app.exception
     return app.session_state['run_data']
 
@@ -27,12 +27,12 @@ def test_switch_keeps_active_version_until_execution(tmp_path, monkeypatch):
     assert first['audit']['version'] == 'v1'
     app.selectbox(key='tribunal_version').set_value('v2').run()
     assert app.session_state['run_data']['run_id'] == first['run_id']
-    assert any('Displayed run: Version 1' in c.value for c in app.caption)
+    assert any('Displayed run' in c.value and 'Version 1' in c.value for c in app.caption)
     second = execute(app)
     assert second['execution_state'] == 'COMPLETED'
     assert second['audit']['version'] == 'v2'
     assert len(set(second['audit']['participant_models'].values())) == 7
-    assert any('Displayed run: Version 2' in c.value for c in app.caption)
+    assert any('Displayed run' in c.value and 'Version 2' in c.value for c in app.caption)
     pack = load_asset_pack(Path.cwd())
     dossier = build_markdown_dossier(second, pack)
     for role, model in second['audit']['participant_models'].items():
@@ -83,11 +83,11 @@ def test_live_version_switch_requires_new_confirmation(tmp_path, monkeypatch):
     monkeypatch.setenv('OPENROUTER_EVALUATOR_MODEL', 'test/evaluator')
     with patch('ui.data_service.try_run_backend_tribunal') as run:
         app = launch()
-        mode = next(s for s in app.selectbox if s.label == 'Execution Mode')
-        mode.set_value('Backend Live (OpenRouter)').run()
+        mode = next(s for s in app.selectbox if s.label == 'How to run')
+        mode.set_value('Live execution').run()
         app.checkbox(key='confirm_v1_True').check().run()
         app.selectbox(key='tribunal_version').set_value('v2').run()
         assert not app.checkbox(key='confirm_v2_True').value
-        execute(app)
+        execute(app, 'Run Tribunal')
         run.assert_not_called()
         assert 'blocked' in app.session_state['run_notice']

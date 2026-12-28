@@ -20,13 +20,13 @@ def app(tmp_path, monkeypatch):
     return AppTest.from_file(str(Path('app.py').resolve()), default_timeout=25).run()
 
 
-def action(app):
-    return next(b for b in app.button if b.label == 'Run Tribunal')
+def action(app, label='Explore offline demonstration'):
+    return next(b for b in app.button if b.label == label)
 
 
 def test_first_visit_and_charge_validation(app):
     assert not app.exception and not any('VERDICT:' in el.value for el in app.markdown)
-    next(r for r in app.radio if r.label == 'Input Source').set_value('Upload Charge-Sheet JSON').run()
+    next(r for r in app.radio if r.label == 'Charge sheet').set_value('Upload a charge sheet').run()
     assert action(app).disabled
     good = json.dumps(charge_sheet_template()).encode()
     for name, content in [('case.txt', good), ('case.json', b' '*65537), ('case.json', b'{'),
@@ -50,8 +50,24 @@ def test_first_visit_and_charge_validation(app):
 
 
 def test_missing_live_settings_disable_execution(app):
-    next(s for s in app.selectbox if s.label == 'Execution Mode').set_value('Backend Live (OpenRouter)').run()
-    assert action(app).disabled and app.error
+    next(s for s in app.selectbox if s.label == 'How to run').set_value('Live execution').run()
+    assert action(app, 'Run Tribunal').disabled and app.error
+
+
+def test_previous_results_show_readable_choices_and_skip_experiments(app, tmp_path):
+    (tmp_path / 'experimental-review').mkdir()
+    broken = tmp_path / 'interrupted-run'
+    broken.mkdir()
+    (broken / 'manifest.json').write_text('{}', encoding='utf-8')
+    action(app).click().run()
+    run_id = app.session_state['run_data']['run_id']
+    saved = next(s for s in app.selectbox if s.label == 'Saved on this computer')
+    assert len(saved.options) == 1
+    assert 'UTC · Version 1 · Offline demonstration · Completed' in saved.options[0]
+    assert run_id not in saved.options[0]
+    assert any('1 incomplete or unreadable run bundles' in w.value for w in app.warning)
+    next(b for b in app.button if b.label == 'Load Selected Run').click().run()
+    assert any('UNVERIFIED RESULT FILE' in note.value for note in app.info)
 
 
 def test_one_use_paid_permit_and_concurrency(tmp_path, monkeypatch):
@@ -109,7 +125,8 @@ def test_terminal_failure_guidance(app, tmp_path, issue, semantic, expected):
     next(r for r in app.radio if r.label == 'Navigation').set_value('Judgments').run()
     assert not app.exception and any(expected in m.value for m in app.markdown)
     assert sum('VERDICT:' in m.value for m in app.markdown) == 2
-    assert any('FAILED — NO VERDICT' in m.value for m in app.markdown)
+    state = 'REVIEW UNAVAILABLE' if issue == 'semantic_error' else 'FAILED'
+    assert any(f'{state} — NO VERDICT' in m.value for m in app.markdown)
     if issue in ('semantic_error', 'human_review_required'):
         assert any(status(rec) in c.value for c in app.caption)
 

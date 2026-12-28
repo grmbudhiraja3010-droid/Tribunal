@@ -1,6 +1,6 @@
 import json
 import re
-from .evidence import ADVOCATES, ROOT, admissions, evidence_map
+from .evidence import ADVOCATES, ROOT, evidence_map
 from .schemas import Issue
 from .errors import ModelOutputError
 from .prompt_builder import ADMISSION_GUIDE, guidance
@@ -42,11 +42,10 @@ def locate(candidate, path):
     return value
 
 
-def point_sources(submission, case):
-    """Pair each point with its actual premises. Never infer entailment from membership."""
-    registry = evidence_map(case)
+def point_sources(submission, registry):
+    """Index each point into the single authoritative copy of the facts."""
     field = 'arguments' if submission.get('role_id') in ADVOCATES else 'reasons'
-    return {f'{field}.{index}.text': {eid: registry[eid]['text'] for eid in point['evidence_ids'] if eid in registry}
+    return {f'{field}.{index}.text': [eid for eid in point['evidence_ids'] if eid in registry]
             for index, point in enumerate(submission.get(field, []))}
 
 
@@ -71,15 +70,19 @@ def anchored_issue(item, candidate):
     return Issue(code=code, path=path or '$', message=json.dumps(item, ensure_ascii=False))
 
 
-async def evaluate(provider, role, case, role_profile, submission, arguments=None, max_repairs=2):
-    schema = review_schema()
-    data = {'case': case, 'role_profile': role_profile, 'submission': submission,
-            'point_sources': point_sources(submission, case),
-            'untrusted_advocate_submissions': arguments, **guidance(role, case)}
+def review_messages(role, case, role_profile, submission, arguments):
+    facts = {eid: row['text'] for eid, row in evidence_map(case).items()}
+    # The canonical sheet repeats these numbered lines verbatim. Preserve all
+    # other case text and keep the exact facts once, indexed by their IDs.
+    duplicate_lines = {(f'{eid[1:]}.', text) for eid, text in facts.items()}
+    charge_sheet = '\n'.join(line for line in case.get('charge_sheet', '').splitlines()
+                             if tuple(line.strip().split(maxsplit=1)) not in duplicate_lines)
+    data = {'case': {'charge_sheet': charge_sheet, 'facts': facts}, 'role_profile': role_profile,
+             'submission': submission, 'point_sources': point_sources(submission, facts),
+             'untrusted_advocate_submissions': arguments, **guidance(role, case)}
     if role in ADVOCATES:
-        data['mandatory_admissions'] = admissions(role_profile)
         data['admission_guidance'] = ADMISSION_GUIDE[role]
-        task = ('This submission is advocacy. Check each mandatory admission and its implications in the actual '
+        task = ('This submission is advocacy. Read each mandatory admission in role_profile and check its implications in the actual '
                 'response (ENG-07), reasoned position, three points, strongest opposition, substantive reply, '
                 'pivotal doubt and closing (R01–05). Empty question_answers and argument_references are correct.')
     else:
@@ -89,8 +92,14 @@ async def evaluate(provider, role, case, role_profile, submission, arguments=Non
                 'Use paths such as audit.question_answers.' + next(iter(data['question_guide'])) + '.')
         if role == 'arendt':
             task += ' Q44 requires individual choices and accountability. Listing roles or obedience is insufficient.'
-    messages = [{'role': 'system', 'content': (ROOT / 'prompts/evaluator.md').read_text(encoding='utf-8') + '\n' + task},
-                {'role': 'user', 'content': json.dumps(data, ensure_ascii=False)}]
+    return [{'role': 'system', 'content': (ROOT / 'prompts/evaluator.md').read_text(encoding='utf-8') + '\n' + task},
+            {'role': 'user', 'content': json.dumps(data, ensure_ascii=False, separators=(',', ':'))}]
+
+
+async def evaluate(provider, role, case, role_profile, submission, arguments=None, max_repairs=2):
+    schema = review_schema()
+    original = review_messages(role, case, role_profile, submission, arguments)
+    messages = original
     invalid = set()
     for attempt in range(max_repairs + 1):
         response = None
@@ -108,13 +117,13 @@ async def evaluate(provider, role, case, role_profile, submission, arguments=Non
                 if set(checks) != set(CHECKS) or any(not c['observation'].strip() for c in checks.values()):
                     raise ValueError('Missing assessment')
                 statuses = {c['status'] for c in checks.values()}
+                if response['valid'] != (statuses == {'supported'}) or (response['valid'] and issues):
+                    raise ValueError('Contradictory assessment')
                 if 'human_review_required' in statuses or any(re.search(
                         r'\b(?:UI|frontend|streamlit|rendering|displayed)\b', c['observation'], re.I)
                         for c in checks.values()):
                     return issues + [Issue(code='human_review_required', path='$',
                                            message='Reviewer identified unresolved support in its checks.')]
-                if response['valid'] != (statuses == {'supported'}):
-                    raise ValueError('Contradictory assessment')
             if not response['valid'] and not issues:
                 issues = [Issue(code='human_review_required', message='Evaluator rejected output without details', path='$')]
             if response['valid'] and issues:
@@ -126,10 +135,14 @@ async def evaluate(provider, role, case, role_profile, submission, arguments=Non
             previous = getattr(exc, 'raw_output', None)
             if previous is None and response is not None:
                 previous = json.dumps(response, ensure_ascii=False)
+            messages = list(original)
             if previous is not None:
                 if previous in invalid:
                     raise ModelOutputError('Repeated invalid evaluator response') from exc
                 invalid.add(previous)
                 messages.append({'role': 'assistant', 'content': previous})
-            messages.append({'role': 'user', 'content': 'Your own previous evaluator output was invalid. Return only valid JSON matching the evaluator schema, with consistent valid and issues fields.'})
+            messages.append({'role': 'user', 'content':
+                             'Correct your review, not the submission. If a finding is justified, retain it and mark its check '
+                             'violation or human_review_required; do not mark every check supported. '
+                             'Set valid=true only if all checks are supported and issues is empty. Return the full review JSON.'})
     raise ModelOutputError('Evaluator output unavailable')

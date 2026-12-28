@@ -72,7 +72,7 @@ def test_retained_upload_never_replaces_new_execution(app, tmp_path, failed, sta
     active = execute(tmp_path, failed)
     message = active["error"] or "New run completed"
     with patch.object(ds, "try_run_backend_tribunal", return_value=(active, message)) as wrapper:
-        click(app, "Run Tribunal")
+        click(app, "Explore offline demonstration")
         assert wrapper.call_count == 1
         assert app.session_state["run_data"]["run_id"] == active["run_id"]
         assert app.session_state["run_data"]["execution_state"] == state
@@ -101,13 +101,16 @@ def test_inspection_requires_explicit_action_even_with_retained_file(app, tmp_pa
     assert app.session_state["run_data"] == old
     failed = ds.make_failed_run_payload("mock", "storage failure", "fresh-failure")
     with patch.object(ds, "try_run_backend_tribunal", return_value=(failed, failed["error"])):
-        click(app, "Run Tribunal")
+        click(app, "Explore offline demonstration")
     app.run()
     assert app.session_state["run_data"] == failed
     click(app, "Inspect Uploaded Result")
     assert app.session_state["run_data"] == old
     assert any("UNVERIFIED RESULT FILE" in m.value for m in app.info)
-    assert any(old["run_id"] in c.value and "mock" in c.value for c in app.caption)
+    assert any("Displayed run" in c.value and "Version 1" in c.value and "Offline demonstration" in c.value
+               for c in app.caption)
+    navigate(app, 7)
+    assert any(old["run_id"] in m.value for m in app.markdown)
 
 
 @pytest.mark.parametrize("content", [b"{", b'{"run_id":"a","run_id":"b"}'])
@@ -237,7 +240,7 @@ def test_retained_upload_with_real_windows_failure_and_downloads(tmp_path, monke
         return original(source, target)
 
     with patch.object(Path, "replace", hold_reader):
-        click(at, "Run Tribunal")
+        click(at, "Explore offline demonstration")
     assert 1 < len(denied) <= 6 and set(denied) <= {5, 32, 33}
     failed = at.session_state["run_data"]
     assert failed["execution_state"] == "FAILED"
@@ -247,7 +250,6 @@ def test_retained_upload_with_real_windows_failure_and_downloads(tmp_path, monke
     with patch.object(st, "download_button", wraps=st.download_button) as buttons:
         navigate(at, 7)
     files = {call.kwargs["file_name"]: call.kwargs["data"] for call in buttons.call_args_list}
-    files.pop("charge_sheet_template.json")
     assert all(failed["run_id"] in name for name in files)
     assert json.loads(files[f"tribunal_result_{failed['run_id']}.json"]) == failed
     assert all("**Verdict:**" not in text and "## Verdict" not in text for text in files.values())

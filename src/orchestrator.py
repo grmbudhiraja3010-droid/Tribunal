@@ -231,7 +231,14 @@ async def _execute(settings, provider, case, profiles, directory, started, progr
             agent_states[role] = 'SKIPPED'
     status = 'completed' if len(judges) == 3 else 'incomplete'
     execution_state = 'COMPLETED' if len(judges) == 3 else ('PARTIAL_FAILURE' if judges else 'FAILED')
-    error = None if status == 'completed' else ('An advocate failed validation; judges were not started.' if len(advocates) != 4 else 'One or more judges failed validation.')
+    error = None
+    if status != 'completed':
+        missing = 'One or more advocate submissions were withheld; judges were not started.' if len(advocates) != 4 else 'One or more judgments were withheld.'
+        review_unavailable = [role.replace('_', ' ').title() for role, record in validations.items()
+                              if record.semantic_status == 'error']
+        error = missing
+        if review_unavailable:
+            error += ' Review unavailable for ' + ', '.join(review_unavailable) + '.'
     audit['elapsed_seconds'] = round(time.monotonic() - started, 3)
     if settings.mode == 'live' and hasattr(provider, 'usage_summary'):
         audit['usage'] = provider.usage_summary()

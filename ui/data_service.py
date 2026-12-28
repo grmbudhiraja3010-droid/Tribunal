@@ -151,13 +151,15 @@ def _runs_dir(repo_root: Optional[Path]) -> Path:
     return root / "runs"
 
 
-def discover_run_files(repo_root: Optional[Path] = None, *, finalized_only=False, excluded=None) -> List[Path]:
+def discover_run_files(repo_root: Optional[Path] = None, *, finalized_only=False, excluded=None, summaries=None) -> List[Path]:
     """Inventory local results. The UI only offers fully checked run directories."""
     candidates = []
     for folder in _runs_dir(repo_root).glob("*"):
         path = folder / "result.json"
         try:
             if not folder.is_dir():
+                continue
+            if not path.is_file() and not (folder / "manifest.json").is_file():
                 continue
             # Retain legacy standalone inventory for older callers. Such files
             # have no lifecycle and cannot be opened as a finalized local run.
@@ -167,8 +169,11 @@ def discover_run_files(repo_root: Optional[Path] = None, *, finalized_only=False
                     check_result(data)
                     candidates.append((path.stat().st_mtime, path))
                     continue
-            load_stored_result(path)
+            data = load_stored_result(path)
             candidates.append((path.stat().st_mtime, path))
+            if summaries is not None:
+                summaries[path] = (data['audit'].get('started_at'), data['audit'].get('version'),
+                                   data['mode'], data['execution_state'])
         except (OSError, ValueError, TypeError, RecursionError):
             if excluded is not None:
                 excluded.append(folder.name)
