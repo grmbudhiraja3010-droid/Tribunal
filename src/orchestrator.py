@@ -42,7 +42,7 @@ async def _phase(roles, run_role, arguments=None):
         raise
 
 
-async def run_tribunal(settings, provider=None, charge_sheet=None):
+async def run_tribunal(settings, provider=None, charge_sheet=None, *, progress=None):
     if settings.mode not in ('mock', 'live') or not 0 <= settings.max_repairs <= 2 or settings.concurrency < 1 or (settings.mode == 'mock' and settings.semantic_review):
         raise ValueError('Invalid run settings')
     # Reject malformed, wrong-case or altered inputs before creating a provider
@@ -62,7 +62,7 @@ async def run_tribunal(settings, provider=None, charge_sheet=None):
     directory = Path(settings.runs_dir) / run_id
     try:
         directory.mkdir(parents=True, exist_ok=False)
-        return await _execute(settings, provider, case, profiles, directory, started)
+        return await _execute(settings, provider, case, profiles, directory, started, progress)
     except StorageError as exc:
         exc.run_id = run_id
         raise
@@ -75,7 +75,7 @@ async def run_tribunal(settings, provider=None, charge_sheet=None):
             await provider.client.close()
 
 
-async def _execute(settings, provider, case, profiles, directory, started):
+async def _execute(settings, provider, case, profiles, directory, started, progress=None):
     run_id = directory.name
     fact_ids = {f['evidence_id'] for f in case['facts']}
     evidence_hash = digest(case)
@@ -87,18 +87,21 @@ async def _execute(settings, provider, case, profiles, directory, started):
                   settings.model if settings.version == 'v1' else 'per-participant'),
         'evaluator_model': settings.evaluator_model if settings.semantic_review else None,
         'started_at': datetime.now(timezone.utc).isoformat(), 'elapsed_seconds': None,
-        'run_directory': str(directory), 'prompt_hashes': {},
+        'run_directory': str(directory), 'prompt_hashes': {}, 'attempt_history': {},
     }
     agent_states = {role: 'PENDING' for role in ADVOCATES + JUDGES}
     execution_state = 'PENDING'
     def checkpoint():
         save(directory / 'manifest.json', {'run_id': run_id, 'mode': settings.mode, 'execution_state': execution_state, 'agent_states': agent_states, 'audit': audit})
+        if progress and execution_state == 'RUNNING':
+            progress(dict(agent_states))
     checkpoint()
     execution_state = 'RUNNING'
     checkpoint()
     semaphore = asyncio.Semaphore(settings.concurrency)
 
     async def run_role(role, arguments=None):
+        history = audit['attempt_history'][role] = []
         agent_states[role] = 'RUNNING'
         checkpoint()
         schema = generation_schema(role, profiles[role])
@@ -112,6 +115,8 @@ async def _execute(settings, provider, case, profiles, directory, started):
         issues = []
         attempts = 0
         for attempt in range(settings.max_repairs + 1):
+            if issues:
+                history.append({'attempt': attempt, 'review': semantic_status, 'issues': [x.code for x in issues]})
             semantic_status = 'not_run'
             attempts += 1
             request = list(messages)
@@ -194,7 +199,7 @@ async def _execute(settings, provider, case, profiles, directory, started):
                 issues = [Issue(code='authentication_error', message='Provider authentication or authorization failed.', path='$')]
                 break
             except RequestBudgetExceeded:
-                issues = [Issue(code='request_budget_exhausted', message='Global API request budget exhausted.', path='$')]
+                issues = [Issue(code='request_budget_exhausted', message='Request limit, cost limit or billing hold. Check receipts before retrying.', path='$')]
                 break
             except (APIConnectionError, APITimeoutError, RateLimitError, InternalServerError, TimeoutError):
                 issues = [Issue(code='transport_error', message='Provider transport failed or timed out.', path='$')]

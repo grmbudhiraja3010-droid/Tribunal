@@ -1,5 +1,11 @@
 # Tribunal backend contract (version 1)
 
+## Iteration 10 · compatible additions
+
+`run_tribunal(..., *, progress=None)` can notify a synchronous observer after a running checkpoint. Each notification is a copy of the seven role states. `audit.attempt_history` records the preceding attempt number, review status and issue codes when another attempt starts. Final disposition remains in `validations`; `human_review_required` takes precedence over `failed` in the UI. `usage.calls[].transport_attempt` is one-based. Structured calls stop further dispatch on incomplete billing records, reservation violations or completion overruns. Unknown totals remain null. No automatic repeat on an unreceipted transport failure. The client rejects duplicate JSON keys.
+
+The evaluator receives `point_sources`, a projection of the existing registry keyed by candidate path. No new factual source is admitted. Public role schemas are unchanged. Downloaded snapshots replace the server directory with the run ID and omit private metadata. Inspection cannot certify origin. The client also requests low reasoning effort for Luna Pro. See [verification](../docs/verification/ITERATION_10_VERIFICATION.md).
+
 ## Participant routing extension · 28 December 2026
 
 `Settings.version` and CLI `--version` select `v1` (default, one shared `model`) or `v2` (seven distinct IDs in `panel`, ordered as the stable roles below). The evaluator is separate. Public role schemas are unchanged. New `audit` fields include `version`, `participant_models` (role → configured ID) and `evaluator_model` (null when disabled). Mock runs use `fixture/` labels. Live `usage` records requests, input/output tokens, cost in USD, per-request IDs, role, purpose and reservations. Incomplete measurements yield null totals. Stored results without routing metadata remain unverified legacy records.

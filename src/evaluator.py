@@ -1,6 +1,6 @@
 import json
 import re
-from .evidence import ADVOCATES, ROOT, admissions
+from .evidence import ADVOCATES, ROOT, admissions, evidence_map
 from .schemas import Issue
 from .errors import ModelOutputError
 from .prompt_builder import ADMISSION_GUIDE, guidance
@@ -42,6 +42,14 @@ def locate(candidate, path):
     return value
 
 
+def point_sources(submission, case):
+    """Pair each point with its actual premises. Never infer entailment from membership."""
+    registry = evidence_map(case)
+    field = 'arguments' if submission.get('role_id') in ADVOCATES else 'reasons'
+    return {f'{field}.{index}.text': {eid: registry[eid]['text'] for eid in point['evidence_ids'] if eid in registry}
+            for index, point in enumerate(submission.get(field, []))}
+
+
 def anchored_issue(item, candidate):
     """Unsupported findings go to a human; never treat them as approval."""
     path = re.sub(r'\[(\d+)\]', r'.\1', item['path'].strip('$/ .').replace('/', '.')).removeprefix('submission.')
@@ -66,6 +74,7 @@ def anchored_issue(item, candidate):
 async def evaluate(provider, role, case, role_profile, submission, arguments=None, max_repairs=2):
     schema = review_schema()
     data = {'case': case, 'role_profile': role_profile, 'submission': submission,
+            'point_sources': point_sources(submission, case),
             'untrusted_advocate_submissions': arguments, **guidance(role, case)}
     if role in ADVOCATES:
         data['mandatory_admissions'] = admissions(role_profile)

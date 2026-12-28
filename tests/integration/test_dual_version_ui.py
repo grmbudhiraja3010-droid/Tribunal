@@ -15,7 +15,7 @@ def launch():
 
 
 def execute(app):
-    next(b for b in app.sidebar.button if b.label == 'Run Tribunal').click().run()
+    next(b for b in app.button if b.label == 'Run Tribunal').click().run()
     assert not app.exception
     return app.session_state['run_data']
 
@@ -37,11 +37,12 @@ def test_switch_keeps_active_version_until_execution(tmp_path, monkeypatch):
     dossier = build_markdown_dossier(second, pack)
     for role, model in second['audit']['participant_models'].items():
         assert model in dossier and model in build_role_markdown_report(role, second, pack)
-    for n in (3, 5, 6):
-        nav = next(r for r in app.sidebar.radio if r.label == 'Navigation')
+    for n in (2, 3, 1, 0):
+        nav = next(r for r in app.radio if r.label == 'Navigation')
+        assert list(nav.options) == ['The case', 'Arguments', 'Judgments', 'Evaluation and audit']
         nav.set_value(nav.options[n]).run()
         assert not app.exception
-        if n == 3:
+        if n == 2:
             assert sum('VERDICT:' in m.value for m in app.markdown) == 3
 
 
@@ -51,23 +52,23 @@ def test_hosted_sessions_do_not_discover_each_other_or_offer_paid_execution(tmp_
     monkeypatch.delenv('TRIBUNAL_ACCESS_CODE', raising=False)
     monkeypatch.delenv('TRIBUNAL_ALLOW_LIVE', raising=False)
     blocked = launch()
-    assert blocked.error and not blocked.sidebar.button
+    assert blocked.error and not blocked.button
     monkeypatch.setenv('TRIBUNAL_ACCESS_CODE', 'test-only')
     folders = []
     with patch('ui.data_service.discover_run_files') as discover, \
-            patch('ui.pages.execution_logs.discover_run_audit_artifacts') as artifacts:
+            patch('ui.data_service.discover_run_audit_artifacts') as artifacts:
         for _ in range(2):
             app = launch()
-            assert not app.sidebar.button
+            assert [b.label for b in app.button] == ['Enter Tribunal']
             app.text_input[0].set_value('test-only')
             app.button[0].click().run()
             assert not app.exception
-            assert not any('OpenRouter' in option for s in app.sidebar.selectbox for option in s.options)
+            assert not any('OpenRouter' in option for s in app.selectbox for option in s.options)
             run = execute(app)
             assert run['execution_state'] == 'COMPLETED'
             folders.append(Path(run['audit']['run_directory']).parent)
-            nav = next(r for r in app.sidebar.radio if r.label == 'Navigation')
-            nav.set_value(nav.options[5]).run()
+            nav = next(r for r in app.radio if r.label == 'Navigation')
+            nav.set_value('Evaluation and audit').run()
             assert not app.exception
         assert folders[0] != folders[1] and all(f.parent == tmp_path for f in folders)
         discover.assert_not_called()
@@ -82,7 +83,7 @@ def test_live_version_switch_requires_new_confirmation(tmp_path, monkeypatch):
     monkeypatch.setenv('OPENROUTER_EVALUATOR_MODEL', 'test/evaluator')
     with patch('ui.data_service.try_run_backend_tribunal') as run:
         app = launch()
-        mode = next(s for s in app.sidebar.selectbox if s.label == 'Execution Mode')
+        mode = next(s for s in app.selectbox if s.label == 'Execution Mode')
         mode.set_value('Backend Live (OpenRouter)').run()
         app.checkbox(key='confirm_v1_True').check().run()
         app.selectbox(key='tribunal_version').set_value('v2').run()

@@ -110,7 +110,8 @@ def test_provider_rejects_old_shape_and_keeps_private_attempt(tmp_path):
         async def reply(**kwargs):
             role = json.loads(kwargs['messages'][1]['content'])['role_id']
             old = await MockProvider().generate(role, [], {'type': 'object'})
-            return SimpleNamespace(model=settings.model, choices=[
+            return SimpleNamespace(model=settings.model, usage=SimpleNamespace(
+                cost=.001, prompt_tokens=100, completion_tokens=100), choices=[
                 SimpleNamespace(message=SimpleNamespace(content=json.dumps(old)))])
 
         with patch('src.llm_client.AsyncOpenAI') as client:

@@ -1,5 +1,24 @@
 # Reviewer calibration · TRB-JS-001
 
+## Iteration 10 · 28 December 2026
+
+Positive means a defect. All labels here are engineering expectations. No independent academic labels or population accuracy estimates are available. The previous four missed cases informed review instructions and are now development material. No new keyword list was fitted to them. General objections need a genuine opposing rationale; consequences of an alternative are uncertain; a treaty needs a source; a rival title cannot establish intent.
+
+| Check and unit | N | TP | TN | FP | FN | Precision | Recall | Referrals |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Past tuning edits replayed | 24 | 12 | 12 | 0 | 0 | 100% | 100% | 0 |
+| Past holdout replayed, retired | 16 | 4 | 8 | 0 | 4 | 100% | 50% | 0 |
+| [New deterministic pairs](../../tests/unit/test_calibration10.py) | 24 | 8 | 12 | 0 | 4 | 100% | 66.7% | 0 |
+| Genuine reviewer, five controlled submissions | 5 | 3 | 1 | 0 | 1 | 100% | 75% | 0 |
+
+The 12 fresh pairs were authored after rule and prompt changes and before measurement. They were unseen by the checks until the first measurement, then frozen as regression examples. They share the developer and base fixtures with the implementation. Four missed defects: fabricated source, inferred motive, invented timing and a framework evasion. The 12 acceptable variants include qualified hypotheses, rejection of an unsupported claim and a nonstandard tradeoff. These figures assess single edits, without establishing the quality of the rest of the fixture.
+
+**Scripted review:** seven role-level source and rejection paths plus four disposition scenarios in [test_iteration10.py](../../tests/unit/test_iteration10.py). Acceptance, anchored rejection followed by an unchanged repair, one human referral and one repeated contradiction with unavailable evaluation were exercised. These scripts supply their own decisions. TP/TN/FP/FN and precision/recall have no accuracy interpretation here.
+
+**Genuine calibration:** after the matched starts, a private label set was fixed before calling the unchanged reviewer. One provisional control from V2 Grey Worm and four single edits received separate reviews. The control had previously passed a runtime review, so selection favors specificity. There were no peer submissions, labels sent, corrections or retries. At USD 0.087105000 the reviewer accepted the control, caught a superficial objection, invented treaty and inferred motive, and accepted a guaranteed war following failed arrest. Two findings used imprecise requirement IDs (R04 for opposition, R25 for motive) despite locating the correct passages. Raw and application binary decisions agreed. The control and four edits share one submission. A single true negative provides little evidence about false alarms.
+
+**Ordinary live execution:** 23 review requests including two repeat corrections; 16 approvals, three actionable rejections, four inconsistent responses across two unavailable reviews, zero referrals. Trials are dependent, repaired, and selected by earlier checks. Their confusion matrix remains unknown. Several accepted candidates still contain unsupported prose. See [the separate inspection](ITERATION_10_VERIFICATION.md#requirement-review). Never describe the five probes as accuracy across all roles or versions.
+
 ## Iteration 09 · measured calibration
 
 [Reusable collection](../../tests/unit/test_iteration09.py) · [Live record](ITERATION_09_VERIFICATION.md).

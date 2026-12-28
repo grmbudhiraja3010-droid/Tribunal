@@ -50,13 +50,15 @@ class Settings:
                 model_identity(value) for value in participants.values()}:
             raise ValueError('The semantic reviewer must be distinct from every participant.')
         url = urlparse(self.base_url)
-        if url.scheme != 'https' or url.hostname != 'openrouter.ai' or url.username or url.password or url.port not in (None, 443):
+        if (url.scheme != 'https' or url.hostname != 'openrouter.ai' or url.username or url.password
+                or url.port not in (None, 443) or url.query or url.fragment or url.path.rstrip('/') != '/api/v1'):
             raise ValueError('OPENROUTER_BASE_URL must use HTTPS on openrouter.ai')
 
     @classmethod
     def from_env(cls, mode='mock', semantic_review=False, version='v1'):
         from dotenv import load_dotenv
-        load_dotenv()
+        if os.getenv('TRIBUNAL_HOSTED', '0') == '0' and mode == 'live':
+            load_dotenv()
         api_key = os.getenv('OPENROUTER_API_KEY', '')
         model = os.getenv('OPENROUTER_MODEL', '')
         evaluator_model = os.getenv('OPENROUTER_EVALUATOR_MODEL', '')

@@ -1,0 +1,133 @@
+"""Server policy, session-local downloads and untrusted file boundaries."""
+import base64
+from contextlib import contextmanager
+from copy import deepcopy
+import hmac
+import html
+import json
+import os
+from pathlib import Path
+import re
+from threading import BoundedSemaphore
+from time import monotonic
+
+import streamlit as st
+from src.result_integrity import parse_json
+
+
+_paid = BoundedSemaphore(1)
+_offline = BoundedSemaphore(3)
+_paid_available_at = 0
+
+
+def hosted():
+    return os.getenv('TRIBUNAL_HOSTED', '0') != '0'
+
+
+def live_available():
+    if not hosted():
+        return True
+    permit = Path(os.getenv('TRIBUNAL_LIVE_PERMIT', ''))
+    password = os.getenv('TRIBUNAL_LIVE_CODE', '')
+    return (os.getenv('TRIBUNAL_ALLOW_LIVE') == '1' and permit.is_absolute()
+            and permit.is_file() and len(password) >= 20
+            and password != os.getenv('TRIBUNAL_ACCESS_CODE'))
+
+
+@contextmanager
+def execution_slot(live, code=''):
+    global _paid_available_at
+    lock = _paid if live else _offline
+    if not lock.acquire(blocking=False):
+        raise PermissionError('Another execution is in progress. Wait for it to finish.')
+    try:
+        if live and hosted():
+            if not live_available() or not hmac.compare_digest(code.encode(), os.environ['TRIBUNAL_LIVE_CODE'].encode()):
+                raise PermissionError('Paid execution requires a separate instructor authorization.')
+            # A single server-issued permit across sessions and restarts. Never
+            # restore one on timeout: a request may already have been charged.
+            try:
+                Path(os.environ['TRIBUNAL_LIVE_PERMIT']).unlink()
+            except OSError:
+                raise PermissionError('Live authorization unavailable. Ask the administrator to check receipts.') from None
+        if live and not hosted() and monotonic() < _paid_available_at:
+            raise PermissionError('A paid run just ended. Check its receipts and wait one minute before another start.')
+        try:
+            yield
+        finally:
+            if live:
+                _paid_available_at = monotonic() + 60
+    finally:
+        lock.release()
+
+
+def uploaded_json(upload, *, charge=False):
+    raw = upload.getvalue()
+    if not upload.name.lower().endswith('.json') or len(raw) > (65536 if charge else 2 * 1024**2):
+        raise ValueError('File type or size')
+    data = parse_json(raw.decode('utf-8-sig'))
+    # Reject non-finite numbers and lone surrogates before display or export.
+    json.dumps(data, ensure_ascii=False, allow_nan=False).encode()
+    return data
+
+
+def export_snapshot(data):
+    """Keep the public contract, with a relative identity in place of a server path."""
+    copy = deepcopy(data)
+    audit = copy.get('audit') or {}
+    if 'run_directory' in audit:
+        audit['run_directory'] = copy['run_id']
+    for key in list(audit):
+        if key not in {'run_directory', 'prompt_hashes', 'participant_models', 'model', 'version',
+                       'evaluator_model', 'usage', 'started_at', 'elapsed_seconds', 'evidence_hash',
+                       'judge_input_hash', 'attempt_history', 'inspection_provenance'}:
+            del audit[key]
+    return copy
+
+
+def ensure_safe(data):
+    # Refuse suspicious imported text rather than altering signed-off fields
+    # or producing clickable external content in an exported Markdown report.
+    text = json.dumps(data, ensure_ascii=False)
+    if re.search(r'(?i)sk-(?:or-|proj-)|bearer\s+\S+|https?://|<[a-z!/]|!\[|javascript:|[a-z]:\\\\|/(?:home|users|tmp|var)/', text):
+        raise ValueError('Unsafe text in file')
+    if hosted():
+        for key in ('OPENROUTER_API_KEY', 'TRIBUNAL_ACCESS_CODE', 'TRIBUNAL_LIVE_CODE'):
+            value = os.getenv(key)
+            if value and value in text:
+                raise ValueError('Private value in file')
+    meta = data['audit']
+    for name in ('model', 'evaluator_model', 'started_at', 'elapsed_seconds'):
+        if isinstance(meta.get(name), (dict, list)):
+            raise ValueError('Invalid run metadata')
+    usage = meta.get('usage')
+    if usage is not None:
+        if not isinstance(usage, dict) or not isinstance(usage.get('calls', []), list):
+            raise ValueError('Invalid usage')
+        if any(not isinstance(call, dict) or any(isinstance(v, (list, dict)) for v in call.values())
+               for call in usage.get('calls', [])):
+            raise ValueError('Invalid receipt')
+    history = meta.get('attempt_history', {})
+    if not isinstance(history, dict):
+        raise ValueError('Invalid history')
+    for events in history.values():
+        if not isinstance(events, list) or any(
+            not isinstance(event, dict) or not isinstance(event.get('attempt'), int)
+            or not isinstance(event.get('review'), str) or not isinstance(event.get('issues'), list)
+            or not all(isinstance(code, str) for code in event['issues']) for event in events
+        ):
+            raise ValueError('Invalid attempts')
+
+
+def download(*, label, data, file_name, mime, **kwargs):
+    if not hosted():
+        return st.download_button(label=label, data=data, file_name=file_name, mime=mime, on_click='ignore', **kwargs)
+    # Streamlit's shared media URL can be copied between sessions. Send an
+    # inline attachment only over the authenticated session's own connection.
+    import streamlit.components.v1 as components
+    encoded = base64.b64encode(data.encode()).decode('ascii')
+    link = (f'<a download="{html.escape(file_name)}" href="data:{mime};base64,{encoded}" '
+            'style="display:block;text-align:center;padding:9px;border:1px solid #b8b09d;'
+            'border-radius:6px;color:#18365c;background:white;font:16px sans-serif">'
+            f'{html.escape(label)}</a>')
+    components.html(link, height=54)

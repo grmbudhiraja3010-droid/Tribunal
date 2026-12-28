@@ -34,13 +34,16 @@ def execute(tmp_path, failed=None):
 
 
 def click(at, label):
-    next(b for b in at.sidebar.button if b.label == label).click().run()
+    next(b for b in at.button if b.label == label).click().run()
     assert not at.exception
 
 
 def navigate(at, page):
-    nav = next(r for r in at.sidebar.radio if r.label == "Navigation")
-    nav.set_value(nav.options[page - 1]).run()
+    nav = next(r for r in at.radio if r.label == "Navigation")
+    # Preserve every original transition, including rerenders within the merged sections.
+    sections = ["The case", "The case", "Arguments", "Judgments", "Evaluation and audit",
+                "Evaluation and audit", "Evaluation and audit"]
+    nav.set_value(sections[page - 1]).run()
     assert not at.exception
 
 
@@ -255,5 +258,5 @@ def test_retained_upload_with_real_windows_failure_and_downloads(tmp_path, monke
     # A new Streamlit session must not auto-open the remaining broken folder.
     (Path(old["audit"]["run_directory"]) / "kant.md").unlink()
     again = AppTest.from_file(str(Path("app.py").resolve()), default_timeout=20).run()
-    assert not again.exception and not any(b.label == "Load Selected Run" for b in again.sidebar.button)
+    assert not again.exception and not any(b.label == "Load Selected Run" for b in again.button)
     assert any("incomplete" in w.value.lower() for w in again.warning)

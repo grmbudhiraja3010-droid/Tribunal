@@ -79,3 +79,13 @@ No unauthorized expansion of spending.
 Record automated tests, browser verification,
 substantive assessments, execution outcomes,
 costs, deployment readiness and remaining risks.
+
+## Execution record
+
+28 December 2026. The committed plan above preceded implementation. The owner authorized frontend work in this turn. OpenCode verified the clean baseline, refreshed the private reference index and checked the previous reports before editing. [Verification](../verification/ITERATION_10_VERIFICATION.md) separates the course checklist, owner decisions and safeguards.
+
+1. Replayed the prior defects. Added per-point evidence for the reviewer, clearer uncertainty and option instructions, progress events, attempt summaries and billing holds. Preserved the exact case, assignments, public role schemas and bounded repairs.
+2. Grouped the seven functions into four sections. Tested failure visibility, explicit inspection, charge uploads, session privacy, browser layout and exports. Corrected a skipped-judge label, wrong-extension handling and desktop alignment. Rehearsed private asset provisioning with an isolated installation.
+3. Froze runtime inputs after offline checks. Reconciled V2.1, stopped V1.1 at the advocacy barrier, and reran V1 from the beginning on the unchanged freeze. Delayed provider balances blocked dispatch until reconciled. Reviewed all six judgments, four earlier calibration misses and five new controlled live probes. Added an offline regression for the contradictory review failure. Preserved the frozen application for owner inspection.
+
+Outcome PARTIAL. No model changes, Git writes, release, publication or further paid activity. [User guide](../USER_GUIDE.md) and [deployment procedure](../DEPLOYMENT.md) are for owner review.

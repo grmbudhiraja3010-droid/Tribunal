@@ -1,5 +1,7 @@
 # Tribunal AI — Interface Design Specification & Usability Report
 
+**Historical design.** Iteration 10 groups the original functions into The case, Arguments, Judgments, and Evaluation and audit. The [current walkthrough](../USER_GUIDE.md) and [browser record](../verification/ITERATION_10_VERIFICATION.md#browser-and-installation) supersede the navigation and testing instructions below. No independent novice study is claimed.
+
 **Audience:** Course evaluator, project lead, and frontend/backend developers (`SPECIFICATION.md` / Slide 24).  
 **Scope:** Session 4 Streamlit frontend (`app.py`, `ui/`) for Case `TRB-JS-001`, evaluated against Slide 8 and Slides 14–24.  
 **Target Length:** Concise operational reference (~1,100 words).

@@ -37,7 +37,7 @@ def guidance(role, case):
     result = {'evidence_limits': {key: value['does_not_establish']
                                   for key, value in evidence_map(case).items()},
               'discussion_focus': [topic for topic, roles in TOPICS.items() if role in roles],
-              'options': list(OPTIONS) if role in ('grey_worm', 'mill') else ['Choose one action for detailed analysis']}
+              'options': list(OPTIONS) if role in ('grey_worm', 'mill') else ['Choose one action; cover any others you actually propose']}
     if role in JUDGES:
         start = 30 + JUDGES.index(role) * 5
         result['question_guide'] = {str(i): QUESTION_GUIDE[i] for i in range(start, start + 5)}
@@ -46,16 +46,18 @@ def guidance(role, case):
 
 # Keep framework-specific instructions out of the other judges' requests.
 JUDICIAL_TASK = {
-    'kant': 'Q30 state a rule without names or loaded terms, then test universal use. Q31 consider both sides. '
-            'Q32 distinguish protection from punishment. Q33 test the ordinary duty even if authority failed. '
+    'kant': 'Q30 generalize the actor’s rule for acting under uncertainty, then test it universally; '
+            'do not simply state your preferred rule. Q31 assess respect for the person killed AND people at risk. '
+            'Q32 test defense of others even without an attack on Jon. Q33 compare ordinary authority with assumed failure. '
             'Q34 apply that same rule to Grey Worm killing Jon under equal uncertainty.',
-    'mill': 'Q35 estimate severity, likelihood in words and timing separately. Q36 compare your five rows. '
+    'mill': 'Q35 estimate severity, likelihood in words and timing separately. Explain what F14 leaves open. '
+            'Q36 compare your five rows without inferring impossibility from command. '
             'Q37 weigh risks of the killing as possibilities. Q38 connect F18 and F12 to liberty over time. '
             'Q39 compare two general rules if institutions failed.',
     'arendt': 'Q40 distinguish acting together from command. Q41 examine prevention and exclusion. '
               'Q42 identify groups and concrete possibilities for dissent or renewal. Q43 compare the warning '
               'with Jon’s own inquiry, allowing for uncertainty about motive. Q44 give four sentences: '
-              'in answer assess Daenerys’s choice and Tyrion’s warning (F15 does not report an instruction to kill); '
+              'in answer assess Daenerys’s choice and Tyrion’s warning (F15 does not say he urged lethal action); '
               'in basis assess Grey Worm’s own '
               'execution of prisoners and Jon’s choices both as lover and killer. Name each person and '
               'explain why their particular action carries responsibility.',
@@ -101,6 +103,18 @@ def generation_schema(role, role_profile):
                  'argument_references' if role in ADVOCATES else 'admissions_addressed'):
         fields[name]['maxItems'] = 0
     alternative = schema['$defs']['Alternative']
+    for key, instruction in {
+        'feasibility': 'Practical step and obstacle specific to this option. Conditional where unknown.',
+        'time_available': 'Explain what time this step needs and whether the record establishes that window.',
+        'control_of_forces': 'Name Daenerys, Drogon and armies. Explain the practical constraint, without assuming obedience.',
+        'failure_consequences': 'Who could suffer what harm if this action failed? No guarantees.',
+        'evidence_ids': 'Include F11 for command and relevant facts supporting this option.',
+    }.items():
+        alternative['properties'][key]['description'] = instruction
+    schema['$defs']['Point']['properties']['text']['description'] = (
+        'Give the observed premise, then your interpretation and why it matters. '
+        'Identify uncertain steps as such. Cite only IDs that actually support the premise.')
+    schema['properties']['doubt']['description'] = 'Which specific changed premise would reverse your assessment, and why?'
     alternative['properties']['name']['enum'] = list(OPTIONS)
     alternative['properties']['counterfactual'] = {
         'type': 'string', 'minLength': 1,

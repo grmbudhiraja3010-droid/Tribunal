@@ -1,4 +1,4 @@
-"""Page 7: Downloadable Reports."""
+"""Downloads for the current session only."""
 
 from __future__ import annotations
 
@@ -8,6 +8,8 @@ from typing import Any, Dict
 import streamlit as st
 
 from ui.asset_loader import ADVOCATE_ORDER, JUDGE_ORDER, AssetPack
+from ui.safety import download, export_snapshot, ensure_safe
+from ui.theme import safe_text
 from ui.data_service import (
     build_markdown_dossier,
     build_role_markdown_report,
@@ -17,16 +19,13 @@ from ui.data_service import (
 
 
 def render_download_reports(run_data: Dict[str, Any], pack: AssetPack) -> None:
-    st.markdown(
-        """
-        <div class="tribunal-banner">
-            <div class="tribunal-banner-kicker">COURT ARCHIVE &amp; EXPORTS</div>
-            <div class="tribunal-banner-title" role="heading" aria-level="1">Downloadable Reports</div>
-            <div class="tribunal-banner-sub">Export the complete Tribunal dossier, JSON audit snapshot, validation CSV, and individual role briefs.</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    st.subheader('Download reports')
+    run_data = export_snapshot(run_data)
+    try:
+        ensure_safe(run_data)
+    except ValueError:
+        st.error('Downloads withheld: potentially private content detected.')
+        return
 
     run_id = str(run_data.get("run_id", "example")).replace(" ", "_")
     source = str(st.session_state.get("run_source_label", ""))
@@ -45,7 +44,7 @@ def render_download_reports(run_data: Dict[str, Any], pack: AssetPack) -> None:
 
     c1, c2, c3 = st.columns(3)
     with c1:
-        st.download_button(
+        download(
             label="Full Dossier (.md)",
             data=dossier_md,
             file_name=f"tribunal_dossier_{run_id}.md",
@@ -53,7 +52,7 @@ def render_download_reports(run_data: Dict[str, Any], pack: AssetPack) -> None:
             width="stretch",
         )
     with c2:
-        st.download_button(
+        download(
             label="Run Snapshot (.json)",
             data=run_json,
             file_name=f"tribunal_result_{run_id}.json",
@@ -61,7 +60,7 @@ def render_download_reports(run_data: Dict[str, Any], pack: AssetPack) -> None:
             width="stretch",
         )
     with c3:
-        st.download_button(
+        download(
             label="Validation Log (.csv)",
             data=val_csv,
             file_name=f"tribunal_validations_{run_id}.csv",
@@ -77,7 +76,7 @@ def render_download_reports(run_data: Dict[str, Any], pack: AssetPack) -> None:
             prof = pack.advocate_profiles.get(rid)
             label = prof.display_name if prof else rid
             md_text = provenance_note + build_role_markdown_report(rid, run_data, pack, unverified=unverified)
-            st.download_button(
+            download(
                 label=f"{label} (.md)",
                 data=md_text,
                 file_name=f"advocate_{rid}_{run_id}.md",
@@ -96,7 +95,7 @@ def render_download_reports(run_data: Dict[str, Any], pack: AssetPack) -> None:
         for rid in JUDGE_ORDER:
             label_j = judge_short.get(rid, rid)
             md_text_j = provenance_note + build_role_markdown_report(rid, run_data, pack, unverified=unverified)
-            st.download_button(
+            download(
                 label=f"{label_j} (.md)",
                 data=md_text_j,
                 file_name=f"judge_{rid}_{run_id}.md",
@@ -106,4 +105,4 @@ def render_download_reports(run_data: Dict[str, Any], pack: AssetPack) -> None:
             )
 
     with st.expander("Preview Full Dossier Markdown"):
-        st.markdown(dossier_md)
+        st.markdown('<div class="bodycopy">' + safe_text(dossier_md) + '</div>', unsafe_allow_html=True)

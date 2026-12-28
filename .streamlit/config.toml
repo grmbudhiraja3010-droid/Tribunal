@@ -1,0 +1,20 @@
+[theme]
+base = "light"
+primaryColor = "#18365C"
+backgroundColor = "#FAF7F0"
+secondaryBackgroundColor = "#F0EDE5"
+textColor = "#0F1E36"
+
+[server]
+address = "127.0.0.1"
+maxUploadSize = 2
+enableXsrfProtection = true
+enableCORS = true
+enableStaticServing = false
+
+[client]
+showErrorDetails = "none"
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false

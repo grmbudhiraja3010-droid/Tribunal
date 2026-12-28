@@ -109,8 +109,8 @@ def validate_charge_sheet_input(submission: Any) -> Tuple[bool, str, Optional[Di
         if callable(accept_fn):
             accepted = accept_fn(submission)
             return True, "Accepted: canonical TRB-JS-001 charge sheet and F11–F18 wording verified.", accepted
-    except Exception as exc:
-        return False, f"Charge-sheet validation failed: {exc}", None
+    except Exception:
+        return False, "Charge-sheet validation failed. Use the original template with unchanged facts and fields.", None
 
     return False, "Backend input validator `src.evidence.accept_charge_sheet` is unavailable.", None
 
@@ -222,10 +222,7 @@ def is_backend_available() -> bool:
 
 def _sanitize_error_message(exc: Exception) -> str:
     """Avoid accidentally echoing credential strings or secrets in UI error notices."""
-    msg = str(exc).strip() or type(exc).__name__
-    msg = re.sub(r"sk-or-v1-[A-Za-z0-9_-]+", "[REDACTED_KEY]", msg)
-    msg = re.sub(r"Bearer\s+[A-Za-z0-9._-]+", "Bearer [REDACTED]", msg, flags=re.IGNORECASE)
-    return f"{type(exc).__name__}: {msg}"
+    return type(exc).__name__
 
 
 def try_run_backend_tribunal(
@@ -236,6 +233,7 @@ def try_run_backend_tribunal(
     provider: Any = None,
     version: str = "v1",
     runs_dir: Optional[Path] = None,
+    progress=None,
 ) -> Tuple[Dict[str, Any], str]:
     """Delegate execution to src.orchestrator.run_tribunal.
 
@@ -295,7 +293,8 @@ def try_run_backend_tribunal(
         settings_obj = {"mode": mode, "semantic_review": semantic_review}
 
     try:
-        coro = run_tribunal_fn(settings_obj, provider=provider, charge_sheet=charge_sheet)
+        coro = run_tribunal_fn(settings_obj, provider=provider, charge_sheet=charge_sheet,
+                               **({'progress': progress} if progress else {}))
         result = asyncio.run(coro)
         if hasattr(result, "model_dump"):
             try:
@@ -594,6 +593,7 @@ def build_markdown_dossier(run_data: Dict[str, Any], pack: AssetPack, *, unverif
         lines.append(f"- **Doubt:** {sub.get('doubt', '')}")
         closing = sub.get("closing", "")
         lines.append(f"- **Closing ({word_count(closing)} words):** {closing}")
+        lines.extend(_analysis_lines(sub))
         lines.append("")
 
     lines.append("## 3. Independent Judge Reports")
@@ -626,6 +626,7 @@ def build_markdown_dossier(run_data: Dict[str, Any], pack: AssetPack, *, unverif
         lines.append(f"- **Strongest Objection:** {sub.get('strongest_objection', '')}")
         lines.append(f"- **Response:** {sub.get('response', '')}")
         lines.append(f"- **Doubt:** {sub.get('doubt', '')}")
+        lines.extend(_analysis_lines(sub))
         lines.append("")
 
     lines.append("## 4. Validation Summary")
@@ -644,6 +645,16 @@ def build_markdown_dossier(run_data: Dict[str, Any], pack: AssetPack, *, unverif
                 lines.append(f"  - [{iss.get('code')}] `{iss.get('path')}`: {iss.get('message')}")
     lines.append("")
     return "\n".join(lines)
+
+
+def _analysis_lines(sub):
+    audit = sub.get('audit', {})
+    for key, answer in audit.get('question_answers', {}).items():
+        yield f"#### Q{key.lstrip('Q')}\n{answer}\n"
+    for row in audit.get('alternatives', []):
+        yield f"#### {row['name']} ({', '.join(row['evidence_ids'])})"
+        for field in ('feasibility', 'time_available', 'control_of_forces', 'failure_consequences'):
+            yield f"- {field.replace('_', ' ').capitalize()}: {row[field]}"
 
 
 def build_role_markdown_report(role_id: str, run_data: Dict[str, Any], pack: AssetPack, *, unverified: bool = False) -> str:
@@ -679,6 +690,7 @@ def build_role_markdown_report(role_id: str, run_data: Dict[str, Any], pack: Ass
         lines.append(f"## Doubt\n{sub.get('doubt', '')}\n")
         closing = sub.get("closing", "")
         lines.append(f"## Closing ({word_count(closing)} / 120 words)\n{closing}\n")
+        lines.extend(_analysis_lines(sub))
         return "\n".join(lines)
 
     prof_j = pack.judge_profiles.get(role_id)
@@ -706,26 +718,30 @@ def build_role_markdown_report(role_id: str, run_data: Dict[str, Any], pack: Ass
     lines.append(f"\n## Strongest Objection\n{sub_j.get('strongest_objection', '')}\n")
     lines.append(f"## Response\n{sub_j.get('response', '')}\n")
     lines.append(f"## Doubt\n{sub_j.get('doubt', '')}\n")
+    lines.extend(_analysis_lines(sub_j))
     return "\n".join(lines)
 
 
 def build_validation_csv(run_data: Dict[str, Any]) -> str:
     """Export validation summary and issues as CSV."""
     buf = io.StringIO()
-    writer = csv.writer(buf)
-    writer.writerow(["role_id", "valid", "attempts", "semantic_status", "issue_code", "issue_path", "issue_message"])
+    csv_writer = csv.writer(buf)
+    def write(row):
+        csv_writer.writerow(["'" + v if isinstance(v, str) and v.lstrip().startswith(('=', '+', '-', '@'))
+                             else v for v in row])
+    write(["role_id", "valid", "attempts", "semantic_status", "issue_code", "issue_path", "issue_message"])
     validations = run_data.get("validations") or {}
     if not validations:
-        writer.writerow(["<none>", "", "", "", "EMPTY_RUN", "", str(run_data.get("error") or "No validations recorded")])
+        write(["<none>", "", "", "", "EMPTY_RUN", "", str(run_data.get("error") or "No validations recorded")])
     for rid, val in validations.items():
         if not isinstance(val, dict):
             continue
         issues = val.get("issues") or []
         if not issues:
-            writer.writerow([rid, val.get("valid"), val.get("attempts"), val.get("semantic_status"), "", "", ""])
+            write([rid, val.get("valid"), val.get("attempts"), val.get("semantic_status"), "", "", ""])
         else:
             for iss in issues:
-                writer.writerow(
+                write(
                     [
                         rid,
                         val.get("valid"),

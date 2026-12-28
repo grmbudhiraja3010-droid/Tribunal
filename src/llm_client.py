@@ -5,9 +5,10 @@ import random
 import time
 import httpx
 from jsonschema import Draft202012Validator
-from openai import AsyncOpenAI, APIConnectionError, APITimeoutError, RateLimitError, InternalServerError
+from openai import AsyncOpenAI, APIConnectionError, APITimeoutError, RateLimitError, InternalServerError, AuthenticationError, PermissionDeniedError
 from .errors import ModelOutputError, RequestBudgetExceeded
 from .routing import model_identity
+from .result_integrity import parse_json
 
 
 def output_limit(model, limit):
@@ -31,6 +32,7 @@ class OpenRouterProvider:
         self.requests = 0
         self.calls = []
         self.committed_usd = 0.0
+        self.billing_blocked = False
 
     def usage_summary(self):
         def total(field):
@@ -65,14 +67,15 @@ class OpenRouterProvider:
                 while (self.in_flight and self.requests < self.settings.max_api_attempts and
                        self.committed_usd + estimate > self.settings.max_cost_usd):
                     await self.lock.wait()
-                if (self.requests >= self.settings.max_api_attempts or
+                if (self.billing_blocked or self.requests >= self.settings.max_api_attempts or
                         self.committed_usd + estimate > self.settings.max_cost_usd):
                     raise RequestBudgetExceeded('Global API request budget exhausted')
                 self.requests += 1
                 self.in_flight += 1
                 self.committed_usd += estimate
                 call = {'role': role, 'evaluator': evaluator, 'requested': model,
-                        'reserved_usd': estimate, 'returned': None, 'cost_usd': None}
+                        'reserved_usd': estimate, 'returned': None, 'cost_usd': None,
+                        'transport_attempt': attempt + 1}
                 self.calls.append(call)
             try:
                 async with self.semaphore:
@@ -109,21 +112,37 @@ class OpenRouterProvider:
                 try:
                     content = response.choices[0].message.content
                     if call.get('output_tokens', 0) > self.settings.max_output_tokens:
+                        self.billing_blocked = True
                         raise ModelOutputError('Reported completion exceeds requested limit', raw_output=content)
                     if not isinstance(content, str):
                         raise ModelOutputError('Model returned empty or non-text content')
-                    result = json.loads(content)
+                    try:
+                        result = parse_json(content)
+                    except (ValueError, RecursionError) as exc:
+                        raise ModelOutputError('Malformed JSON or duplicate key', raw_output=content) from exc
                     if schema and not Draft202012Validator(schema).is_valid(result):
                         raise ModelOutputError('Response failed the requested schema', raw_output=content)
+                    if schema and (call['cost_usd'] is None or call['cost_usd'] > estimate
+                                   or 'input_tokens' not in call or 'output_tokens' not in call):
+                        self.billing_blocked = True
+                        raise RequestBudgetExceeded('Provider receipt is incomplete or outside the reservation')
                     return result
                 except (IndexError, AttributeError) as exc:
                     raise ModelOutputError('Model returned no usable content') from exc
-                except json.JSONDecodeError as exc:
-                    raise ModelOutputError('Model returned malformed JSON', raw_output=content) from exc
+            except (AuthenticationError, PermissionDeniedError):
+                self.billing_blocked = True
+                raise
             except (APIConnectionError, APITimeoutError, RateLimitError, InternalServerError):
+                if schema:
+                    # No receipt: a retry could pay twice for the same generation.
+                    self.billing_blocked = True
+                    raise
                 if attempt == 2:
                     raise
             finally:
+                if schema and (call['cost_usd'] is None or call['cost_usd'] > estimate
+                               or 'input_tokens' not in call or 'output_tokens' not in call):
+                    self.billing_blocked = True
                 async with self.lock:
                     self.in_flight -= 1
                     self.lock.notify_all()

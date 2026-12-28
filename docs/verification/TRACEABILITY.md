@@ -1,6 +1,6 @@
 # Requirements traceability · 28 December 2026
 
-Map the [specification](../../SPECIFICATION.md) to observed behavior. PASS is scoped to the stated check. PARTIAL indicates incomplete coverage, FAIL a demonstrated defect, UNVERIFIED missing evidence. P1–P8 and historical R ratings come from the [initial audit](../audit/OPENCODE_INITIAL_AUDIT.md). [Iteration 03 verification](ITERATION_03_VERIFICATION.md) updates D5/E9/E10/E12 in the tested Windows environment. E13 remains UNVERIFIED. [Course status](../COURSE_COMPLIANCE.md) covers deadlines and D1–D6. [Iteration 09](ITERATION_09_VERIFICATION.md) distinguishes final offline checks from live evidence.
+Map the [specification](../../SPECIFICATION.md) to observed behavior. PASS is scoped to the stated check. PARTIAL indicates incomplete coverage, FAIL a demonstrated defect, UNVERIFIED missing evidence. P1–P8 and historical R ratings come from the [initial audit](../audit/OPENCODE_INITIAL_AUDIT.md). [Iteration 03 verification](ITERATION_03_VERIFICATION.md) updates D5/E9/E10/E12 in the tested Windows environment. E13 remains UNVERIFIED. [Course status](../COURSE_COMPLIANCE.md) covers deadlines and D1–D6. [Iteration 10](ITERATION_10_VERIFICATION.md) records the matched freeze, browser checks and release limits.
 
 ## Professor and workflow
 
@@ -15,12 +15,12 @@ Map the [specification](../../SPECIFICATION.md) to observed behavior. PASS is sc
 | PROF-07 | UNVERIFIED | D6; no independent access record | Obtain permissions; verify URLs and deployed revision |
 | PROF-08 | PARTIAL | Local log and tracked files in [index](../audit/AUDIT_INDEX.md) | Confirm delivered revision, reviewer access and first build evidence |
 | PROF-09 | PARTIAL | Seven-stage index; early records retrospective | Preserve missing early provenance explicitly |
-| PROF-10 | PARTIAL | [Earlier design review](../qa/DESIGN_SPEC_AND_USABILITY_REPORT.md); P3 and seven-page AppTest failure/navigation checks | Recheck novice use and hosted browser interaction |
-| PROF-11 | PARTIAL | [SDK interception](../../tests/unit/test_dual_version.py), [same-app switch](../../tests/integration/test_dual_version_ui.py), live one/seven identities and complete panels on freeze 2 | Hosted access and post-run changes unverified live |
+| PROF-10 | PARTIAL | [Earlier design review](../qa/DESIGN_SPEC_AND_USABILITY_REPORT.md); P3 and four-section Chrome and AppTest failure/navigation checks | Recheck novice use and remote hosting |
+| PROF-11 | PARTIAL | [SDK interception](../../tests/unit/test_dual_version.py), [same-app switch](../../tests/integration/test_dual_version_ui.py), live one/seven identities and complete panels on Iteration 10 freeze | Hosted access and independent review pending |
 
 ## Case record
 
-Use the [44 individual acceptance rows](SEMANTIC_RUBRIC.md) with the [original 44 assessments](../audit/OPENCODE_INITIAL_AUDIT.md). The historical count was **9 PASS, 35 PARTIAL**. See the [current per-version findings](ITERATION_09_VERIFICATION.md#requirement-review) for R01–R44. R11–R18 passed preservation checks; factual use is assessed separately. R19–R24 are open questions. Both complete panels have unresolved substantive defects.
+Use the [44 individual acceptance rows](SEMANTIC_RUBRIC.md) with the [original 44 assessments](../audit/OPENCODE_INITIAL_AUDIT.md). The historical count was **9 PASS, 35 PARTIAL**. See the [current per-version findings](ITERATION_10_VERIFICATION.md#requirement-review) for R01–R44. R11–R18 passed preservation checks; factual use is assessed separately. R19–R24 are open questions. Both complete panels have unresolved substantive defects.
 
 ## Engineering
 
@@ -34,21 +34,21 @@ Use the [44 individual acceptance rows](SEMANTIC_RUBRIC.md) with the [original 4
 | ENG-06 | PARTIAL | Five distinct required rows for Grey Worm and Mill; [counterfactual projection tests](../../tests/unit/test_reliability.py) | Check options introduced elsewhere and quality of tradeoffs |
 | ENG-07 | PARTIAL | P2 and marker-only cases in `test_backend_validators_adversarial.py` | Assess actual admissions and assigned answers |
 | ENG-08 | PASS (listed mechanical checks) | Validators, unit and adversarial negative cases | P2 remains outside these guarantees |
-| ENG-09 | PARTIAL | [40 offline edits](../../tests/unit/test_iteration09.py), three paid calibration reviews and live misses | [Calibration](EVALUATOR_CALIBRATION.md) needs independent labels and a larger sample |
-| ENG-10 | PARTIAL | Live bounds respected; replay isolated seven broad patch changes; exact field reconstruction, repeat stop and tamper tests passed offline | Latest scope correction unverified live |
+| ENG-09 | PARTIAL | Previous 40 edits retired to development, [24 new edits](../../tests/unit/test_calibration10.py) and five live probes | [Calibration](EVALUATOR_CALIBRATION.md) needs independent labels and a larger sample |
+| ENG-10 | PARTIAL | Live bounds respected; 11 scoped corrections on Iteration 10 freeze; reconstruction, repeat stop and tamper checks | Reviewer contradictions blocked V1.1; repaired prose still requires inspection |
 | ENG-11 | PASS (offline) | Backend, UI, saved state and CLI checks; zero, two and three accepted judgments | Recheck live/provider failures only with authorization |
 | ENG-12 | PASS (tested cases) | P4 regressions; both Iteration 08 partial bundles reopened with the two eligible judgments and visible failure | Verify hosted failure paths |
 | ENG-13 | PASS (offline Windows) | E12/P6; `test_storage_integrity.py`, real reader locks, CLI and UI reopening | E13 unknown historical cause; no power-loss or remote filesystem guarantee |
 | ENG-14 | PARTIAL | `test_config.py`, concurrent budget tests | Release secret review, usage and deployment controls pending |
-| ENG-15 | PARTIAL | Iteration 09: 10 diagnostics and 76 execution requests reconciled; actual V1 and V2 judicial requests | Post-run checks need authorized live verification |
+| ENG-15 | PARTIAL | Iteration 10: five diagnostics and 52 execution requests reconciled; actual V1 and V2 judicial requests | Recheck provider availability and limits before any separately authorized future use |
 | ENG-16 | PARTIAL | Draft 2020-12 and generator tests pass; audit E7 | QA subset checker misses constraints; align coverage claims |
 | ENG-17 | PARTIAL | `.gitignore`, current tracked inventory, Iteration 02 file checks | Rights and release-history review still required |
 | ENG-18 | PASS (offline scope) | [Iteration 03 verification](ITERATION_03_VERIFICATION.md), repeated suites and separate mock batches | No live or hosted assurance |
 | ENG-19 | PASS (offline) | P8: 28 empty/swapped/truncated/edited checks across seven roles blocked before calls | Trust in privately distributed original remains necessary |
 | ENG-20 | PASS (offline) | E9/P4; `test_result_integrity.py` exercises explicit inspection, navigation, rerenders and downloads | Session state ends with the Streamlit session |
 | ENG-21 | PASS (offline) | E10/P5; strict import mutations, failed-judge citation, count and export checks, valid partial result | Files remain unauthenticated; substantive review separate |
-| ENG-22 | FAIL | P7, [private setup](../architecture/ASSET_DISTRIBUTION.md) | Source export fails alone; clean install with authorized bundle unverified |
-| ENG-23 | PARTIAL | Two hosted-mode AppTest sessions, separate roots, no history or artifact lookup, live disabled | Check real hosting, credentials, download URLs and retention; local mode remains single-user |
+| ENG-22 | PARTIAL | P7, [private setup](../architecture/ASSET_DISTRIBUTION.md); isolated installation and ten-file rehearsal passed; clean missing-asset stop | Independent distribution and rights unverified |
+| ENG-23 | PARTIAL | Two hosted-mode AppTest sessions and Chrome contexts, separate roots, no history or artifact lookup, inline attachments and one-use permit tests | Check real hosting, credentials, proxy, billing and retention; local mode remains single-user |
 
 ## C1–C5 follow-up
 

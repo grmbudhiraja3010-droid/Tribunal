@@ -1,366 +1,290 @@
-"""Tribunal AI — Professional Judicial Streamlit Frontend."""
-
-from __future__ import annotations
-
-import json
+"""Tribunal: one case, two participant configurations, four review sections."""
 import hmac
+import json
 import os
-import uuid
 from pathlib import Path
-from typing import Any, Dict, Optional
+import tempfile
+import uuid
 
 import streamlit as st
 
-from src.result_integrity import parse_json
+from src.config import Settings
+from src.evidence import ROLES, accept_charge_sheet, profile
+from ui import data_service as service
 from ui.asset_loader import load_asset_pack
-from ui.data_service import (
-    discover_run_files,
-    get_charge_sheet_template,
-    get_repo_root,
-    is_backend_available,
-    load_example_run,
-    load_json_file,
-    make_failed_run_payload,
-    try_run_backend_tribunal,
-    validate_charge_sheet_input,
-    validate_result_input,
-)
-from ui.pages import (
-    render_advocate_arguments,
-    render_case_overview,
-    render_download_reports,
-    render_evidence_registry,
-    render_execution_logs,
-    render_judge_reports,
-    render_validation_dashboard,
-)
-from ui.theme import get_judicial_css
+from ui.pages.review import arguments, judgments, audit, copy, GUIDANCE
+from ui.safety import download, ensure_safe, execution_slot, export_snapshot, hosted, live_available, uploaded_json
+from ui.theme import get_judicial_css, safe_text
 
-PAGES = (
-    "1. Case Overview",
-    "2. Evidence Registry",
-    "3. Four Individual Advocate Arguments",
-    "4. Three Independent Judge Reports",
-    "5. Validation Dashboard",
-    "6. Execution Logs and Retry History",
-    "7. Downloadable Reports",
-)
+PAGES = ('The case', 'Arguments', 'Judgments', 'Evaluation and audit')
 
 
-def _init_session_state(repo_root: Path) -> None:
-    if "run_data" not in st.session_state:
-        st.session_state["run_data"] = load_example_run(repo_root)
-        st.session_state["run_source_label"] = "contracts/example_run.json (Illustrative)"
-    if "run_notice" not in st.session_state:
-        st.session_state["run_notice"] = ""
-    if "is_running_tribunal" not in st.session_state:
-        st.session_state["is_running_tribunal"] = False
-    if "charge_sheet_payload" not in st.session_state:
-        st.session_state["charge_sheet_payload"] = None
-    if "charge_sheet_valid" not in st.session_state:
-        st.session_state["charge_sheet_valid"] = True
-    if "charge_sheet_message" not in st.session_state:
-        st.session_state["charge_sheet_message"] = "Bundled canonical TRB-JS-001 charge sheet ready."
-    if "charge_sheet_source_label" not in st.session_state:
-        st.session_state["charge_sheet_source_label"] = "Bundled TRB-JS-001"
-
-
-def _render_run_mode_and_state_banner(run_data: Dict[str, Any]) -> None:
-    run_id = str(run_data.get("run_id", ""))
-    mode = str(run_data.get("mode", ""))
-    status = str(run_data.get("status", ""))
-    exec_state = str(run_data.get("execution_state") or "").upper()
-    audit_meta = run_data.get("audit") or {}
-    model_name = audit_meta.get("model")
-    source = str(st.session_state.get("run_source_label", ""))
-    inspected = source.startswith(("Inspected Result:", "Saved Run:"))
-
-    if inspected:
-        st.info("**UNVERIFIED RESULT FILE:** Its contents and claimed execution mode have not been authenticated.")
-    if audit_meta.get("version"):
-        label = "Version 1 · one shared model" if audit_meta["version"] == "v1" else "Version 2 · seven distinct models"
-        st.caption(f"Displayed run: {label}" + (" · simulated routing" if mode == "mock" else ""))
-
-    if run_id == "example-not-a-real-run":
-        st.info(
-            "**ILLUSTRATIVE SCHEMA EXAMPLE (`contracts/example_run.json`):** "
-            "No agents were executed in this structural example. Select a Charge Sheet and click **Run Tribunal** to execute."
-        )
-    elif exec_state == "FAILED" or status == "failed":
-        st.error(
-            f"**EXECUTION FAILED (`mode='{mode}'`, `state='{exec_state or 'FAILED'}'`):** "
-            f"{run_data.get('error') or 'Tribunal execution failed. No verdicts were produced.'}"
-        )
-    elif exec_state == "PARTIAL_FAILURE" or (status == "incomplete" and bool(run_data.get("judges"))):
-        st.warning(
-            f"**PARTIAL FAILURE (`mode='{mode}'`, `state='PARTIAL_FAILURE'`):** "
-            f"{run_data.get('error') or 'One or more agents failed; remaining independent verdicts are preserved without defaults.'}"
-        )
-    elif status == "incomplete":
-        st.warning(
-            f"**INCOMPLETE RUN (`mode='{mode}'`, `state='{exec_state or 'INCOMPLETE'}'`):** "
-            f"{run_data.get('error') or 'Execution did not complete all judgments.'}"
-        )
-    elif inspected:
-        st.warning(f"**UNVERIFIED RESULT:** This file claims `{mode}` mode; its origin has not been authenticated.")
-    elif mode == "mock" or model_name == "offline-fixture":
-        st.warning(
-            "**OFFLINE MOCK FIXTURE (`mode='mock'`, `model='offline-fixture'`):** "
-            "Arguments and verdicts shown below are deterministic offline wiring fixtures, NOT genuine model-generated judgments."
-        )
-    elif mode == "live":
-        st.success(
-            f"**LIVE MODEL RUN COMPLETED (`mode='live'`, `model='{model_name or 'configured'}'`):** "
-            "Results come from live model execution. Check Semantic Review badges before relying on outputs."
-        )
-
-
-def main() -> None:
-    st.set_page_config(
-        page_title="Tribunal AI — Case TRB-JS-001",
-        page_icon="⚖️",
-        layout="wide",
-        initial_sidebar_state="expanded",
-    )
-    st.markdown(get_judicial_css(), unsafe_allow_html=True)
-
-    repo_root = get_repo_root()
-    hosted = os.getenv("TRIBUNAL_HOSTED") == "1"
-    if hosted:
-        secret = os.getenv("TRIBUNAL_ACCESS_CODE", "")
-        if not secret:
-            st.error("Hosted access is disabled. The administrator must configure an access code.")
+def gate():
+    if not hosted():
+        if st.get_option('server.address') not in ('127.0.0.1', 'localhost', '::1'):
+            st.error('External connections require hosted access controls. Check the server configuration.')
             st.stop()
-        if not st.session_state.get("access_granted"):
-            with st.form("access"):
-                code = st.text_input("Course access code", type="password")
-                if st.form_submit_button("Enter Tribunal"):
-                    if hmac.compare_digest(code.encode(), secret.encode()):
-                        st.session_state["access_granted"] = True
-                        st.rerun()
-                    st.error("Invalid access code.")
-            st.stop()
-        if "private_run_root" not in st.session_state:
-            st.session_state["private_run_root"] = Path(os.environ.get("RUNS_DIR", "runs")) / uuid.uuid4().hex
-    try:
-        pack = load_asset_pack(repo_root)
-    except (OSError, ValueError):
-        st.error("Case materials unavailable. See docs/architecture/ASSET_DISTRIBUTION.md for private setup.")
+        return
+    secret = os.environ.get('TRIBUNAL_ACCESS_CODE', '')
+    if not secret:
+        st.error('Hosted access is disabled. Ask the administrator to configure course access.')
         st.stop()
-    _init_session_state(repo_root)
-    # Clear the previous page immediately, including while a new run is pending.
-    output = st.empty()
-    started = False
+    if not st.session_state.get('access_granted'):
+        st.title('Tribunal')
+        st.write('Private course review · Enter your course access code to examine the case.')
+        with st.form('access', clear_on_submit=True):
+            code = st.text_input('Course access code', type='password')
+            if st.form_submit_button('Enter Tribunal'):
+                if hmac.compare_digest(code.encode(), secret.encode()):
+                    st.session_state.access_granted = True
+                    st.rerun()
+                st.error('Invalid access code.')
+        st.stop()
+    if 'private_run_root' not in st.session_state:
+        parent = Path(os.getenv('RUNS_DIR') or tempfile.gettempdir())
+        st.session_state.private_run_root = parent / uuid.uuid4().hex
 
-    with st.sidebar:
-        st.markdown("## ⚖️ TRIBUNAL AI")
-        st.caption(f"Case {pack.case_fields.get('Case ID', 'TRB-JS-001')} · Judicial Review")
-        st.markdown("---")
 
-        page = st.radio("Navigation", PAGES, index=0)
-
-        st.markdown("---")
-        st.markdown("### 1. Charge-Sheet Input")
-        input_choice = st.radio(
-            "Input Source",
-            ["Bundled TRB-JS-001", "Upload Charge-Sheet JSON"],
-            index=0,
-        )
-
-        staged_charge_sheet: Optional[Dict[str, Any]] = None
-        cs_valid = True
-        cs_msg = "Bundled canonical TRB-JS-001 charge sheet ready."
-        cs_label = "Bundled TRB-JS-001"
-
-        template_obj = get_charge_sheet_template()
-        if template_obj is not None:
-            st.download_button(
-                label="Download Charge-Sheet Template (.json)",
-                data=json.dumps(template_obj, indent=2, ensure_ascii=False),
-                file_name="charge_sheet_template.json",
-                mime="application/json",
-                width="stretch",
-            )
-
-        if input_choice == "Upload Charge-Sheet JSON":
-            cs_upload = st.file_uploader(
-                "Submit `tribunal_charge_sheet` (.json)",
-                type=["json"],
-                key="charge_sheet_uploader",
-            )
-            if cs_upload is None:
-                cs_valid = False
-                cs_msg = "Upload a valid `tribunal_charge_sheet` JSON file before running."
-                cs_label = "Awaiting Charge-Sheet Upload"
-            else:
-                cs_label = f"Uploaded: {cs_upload.name}"
-                try:
-                    raw_cs = json.loads(cs_upload.read().decode("utf-8"))
-                    cs_valid, cs_msg, _ = validate_charge_sheet_input(raw_cs)
-                    if cs_valid:
-                        staged_charge_sheet = raw_cs
-                except Exception as exc:
-                    cs_valid = False
-                    cs_msg = f"Invalid JSON syntax in charge sheet: {exc}"
-
-        st.session_state["charge_sheet_payload"] = staged_charge_sheet
-        st.session_state["charge_sheet_valid"] = cs_valid
-        st.session_state["charge_sheet_message"] = cs_msg
-        st.session_state["charge_sheet_source_label"] = cs_label
-
-        if cs_valid:
-            st.caption(f"Input Validated: {cs_label}")
-        else:
-            st.error(cs_msg)
-
-        st.markdown("---")
-        st.markdown("### 2. Run Tribunal")
-        backend_ready = is_backend_available()
-        exec_options = ["Backend Mock (Offline)"] if backend_ready else ["Backend Unavailable"]
-        if backend_ready and (not hosted or os.getenv("TRIBUNAL_ALLOW_LIVE") == "1"):
-            exec_options.append("Backend Live (OpenRouter)")
-
-        version = st.selectbox("Tribunal version", ("v1", "v2"), format_func=lambda x:
-                               "Version 1 · One shared model" if x == "v1" else "Version 2 · Seven distinct models",
-                               key="tribunal_version")
-        exec_mode = st.selectbox("Execution Mode", exec_options, index=0)
-        semantic_toggle = False
-        live_confirmed = True
-        if backend_ready and exec_mode == "Backend Live (OpenRouter)":
-            semantic_toggle = st.checkbox("Enable Semantic Review (Evaluator Model)", value=True)
-            from src.config import Settings
+def setup():
+    st.subheader('Start a tribunal')
+    st.caption('Submit the agreed charge sheet for this case. No additional facts are accepted.')
+    valid, sheet = True, None
+    source = st.radio('Input Source', ['Bundled TRB-JS-001', 'Upload Charge-Sheet JSON'],
+                      horizontal=True, label_visibility='collapsed')
+    if source.startswith('Upload'):
+        # Enforce extension, byte limit and parsing in uploaded_json. Streamlit's
+        # extension deserializer can throw before the script can present recovery.
+        file = st.file_uploader('Charge sheet · JSON up to 64 KB', key='charge_sheet_uploader')
+        valid = False
+        if file is not None:
             try:
-                preview = Settings(mode="live", semantic_review=semantic_toggle, version=version)
-                st.caption(f"Estimated spending limit: ${preview.max_cost_usd:.2f} · Up to {preview.max_api_attempts} requests. Provider billing may differ.")
-                with st.expander("Model assignments"):
-                    st.json(preview.participant_models)
-                    if semantic_toggle:
-                        st.text(f"Reviewer: {preview.evaluator_model}")
-                live_confirmed = st.checkbox("Confirm live OpenRouter API execution", value=False,
-                                             key=f"confirm_{version}_{semantic_toggle}")
-            except (ValueError, OSError):
-                st.error("Check OpenRouter configuration, model IDs and spending limits.")
-                live_confirmed = False
-                backend_ready = False
-        else:
-            st.caption("Offline fixtures simulate the selected version. No LLMs are called.")
-
-        run_disabled = (
-            bool(st.session_state.get("is_running_tribunal", False))
-            or not backend_ready
-            or not cs_valid
-        )
-        if st.button("Run Tribunal", width="stretch", disabled=run_disabled):
-            if exec_mode == "Backend Live (OpenRouter)" and not live_confirmed:
-                st.session_state["run_notice"] = (
-                    "Live execution blocked: check 'Confirm live OpenRouter API execution' to prevent accidental API calls."
-                )
-            else:
-                target_mode = "live" if "Live" in exec_mode else "mock"
-                started = True
-                st.session_state["is_running_tribunal"] = True
-                st.session_state["run_data"] = make_failed_run_payload(
-                    target_mode, "Execution interrupted before a result was returned."
-                )
-                st.session_state["run_source_label"] = f"Backend Run ({target_mode})"
-                st.session_state["run_notice"] = ""
-                try:
-                    with st.spinner(f"Running Tribunal in {target_mode} mode..."):
-                        result_data, msg = try_run_backend_tribunal(
-                            mode=target_mode,
-                            semantic_review=semantic_toggle,
-                            repo_root=repo_root,
-                            charge_sheet=staged_charge_sheet,
-                            version=version,
-                            runs_dir=st.session_state.get("private_run_root") if hosted else None,
-                        )
-                    st.session_state["run_data"] = result_data
-                    st.session_state["run_source_label"] = f"Backend Run ({result_data.get('run_id', target_mode)})"
-                    st.session_state["run_notice"] = msg
-                except Exception:
-                    failed_payload = make_failed_run_payload(target_mode, "Unexpected UI execution error.")
-                    st.session_state["run_data"] = failed_payload
-                    st.session_state["run_source_label"] = f"Failed Run ({target_mode})"
-                    st.session_state["run_notice"] = failed_payload["error"]
-                finally:
-                    st.session_state["is_running_tribunal"] = False
-
-        st.markdown("---")
-        st.markdown("### 3. Inspect Stored Run (`result.json`)")
-        st.caption("Inspection only — loading a saved result does not execute models or validate as a charge sheet.")
-        excluded = []
-        saved_runs = [] if hosted else discover_run_files(repo_root, finalized_only=True, excluded=excluded)
-        if excluded:
-            st.warning(f"{len(excluded)} run folder(s) excluded: incomplete, inconsistent or unreadable.")
-        if saved_runs:
-            run_choices = {f"{p.parent.name}/result.json": p for p in saved_runs}
-            selected_name = st.selectbox("Saved runs/", list(run_choices.keys()))
-            if st.button("Load Selected Run", width="stretch") and not started:
-                try:
-                    selected = load_json_file(run_choices[selected_name])
-                    valid, message = validate_result_input(selected)
-                    if not valid:
-                        st.error(message)
-                    else:
-                        st.session_state["run_data"] = selected
-                        st.session_state["run_source_label"] = f"Saved Run: {selected_name}"
-                        st.session_state["run_notice"] = f"Loaded unverified stored run `{selected_name}`."
-                except (OSError, ValueError):
-                    st.error("Stored run is incomplete, inconsistent or unreadable. Active view unchanged.")
-        elif hosted:
-            st.caption("Server history is disabled. Inspect only a file you provide.")
-        else:
-            st.caption("No finalized runs available. Incomplete or inconsistent folders are excluded.")
-
-        result_upload = st.file_uploader(
-            "Inspect Stored `result.json`",
-            type=["json"],
-            key="result_file_uploader",
-        )
-        if st.button("Inspect Uploaded Result", width="stretch", disabled=result_upload is None) and not started:
-            try:
-                parsed = parse_json(result_upload.getvalue().decode("utf-8"))
-                if isinstance(parsed, dict) and parsed.get("document_type") == "tribunal_charge_sheet":
-                    st.error("This file is a `tribunal_charge_sheet` input, not a `result.json`. Submit it under Section 1 above.")
-                else:
-                    valid, message = validate_result_input(parsed)
-                    if not valid:
-                        st.error(message)
-                    else:
-                        st.session_state["run_data"] = parsed
-                        st.session_state["run_source_label"] = f"Inspected Result: {result_upload.name}"
-                        st.session_state["run_notice"] = f"Loaded unverified result `{result_upload.name}` for inspection."
+                sheet = uploaded_json(file, charge=True)
+                valid, msg, _ = service.validate_charge_sheet_input(sheet)
+                (st.success if valid else st.error)(msg)
             except (ValueError, RecursionError):
-                st.error("Invalid result JSON or duplicate keys. Active view unchanged.")
+                st.error('Choose the original JSON template, up to 64 KB. Check for duplicate keys or invalid text.')
+    version = st.selectbox('Tribunal version', ('v1', 'v2'), key='tribunal_version',
+                           format_func=lambda v: 'V1 · One shared model' if v == 'v1' else 'V2 · Seven distinct models')
+    st.caption('V1 assigns one model to all seven roles. V2 assigns a different model to each role.')
+    options = ['Backend Mock (Offline)']
+    if live_available():
+        options.append('Backend Live (OpenRouter)')
+    mode = st.selectbox('Execution Mode', options)
+    live = mode == 'Backend Live (OpenRouter)'
+    semantic = False
+    confirmed = True
+    code = ''
+    if live:
+        semantic = st.checkbox('Enable independent model review', value=True)
+        try:
+            settings = Settings(mode='live', semantic_review=semantic, version=version)
+            if settings.max_cost_usd > .50:
+                raise ValueError('Limit')
+            st.warning(f'Paid run · estimated limit USD {settings.max_cost_usd:.2f} · up to '
+                       f'{settings.max_api_attempts} requests. Provider billing may differ.')
+            if hosted():
+                code = st.text_input('One-run instructor authorization', type='password',
+                                     key=f'authorization_{st.session_state.epoch}')
+            confirmed = st.checkbox('Confirm live OpenRouter API execution',
+                                    key=f'confirm_{version}_{semantic}' + (f'_{st.session_state.epoch}' if st.session_state.epoch else ''))
+        except (OSError, ValueError):
+            valid = False
+            st.error('Live configuration unavailable. Check the server key, assigned models and spending limit (up to USD 0.50).')
+    else:
+        st.caption('Offline uses fixed examples to demonstrate the workflow. No model calls or charges.')
+    ready = service.is_backend_available()
+    if not ready:
+        st.error('Execution is unavailable. Ask the administrator to check the installation.')
+    clicked = st.button('Run Tribunal', type='primary', width='stretch', key=f'run_{st.session_state.epoch}',
+                        disabled=not valid or not ready or st.session_state.is_running_tribunal)
+    if not clicked:
+        return False
+    if not confirmed:
+        st.session_state.run_notice = 'Live execution blocked. Confirm the paid request first.'
+        st.error(st.session_state.run_notice)
+        return False
+    state = st.session_state
+    state.epoch += 1
+    state.is_running_tribunal = True
+    target = 'live' if live else 'mock'
+    state.run_data = service.make_failed_run_payload(target, 'Execution interrupted. Check receipts before trying again.')
+    state.run_source_label = 'New execution'
+    state.run_notice = ''
+    bar = st.progress(0, 'Checking the record and seven profiles…')
 
-        if st.button("Inspect Example Schema (`example_run.json`)", width="stretch") and not started:
-            st.session_state["run_data"] = load_example_run(repo_root)
-            st.session_state["run_source_label"] = "contracts/example_run.json (Illustrative)"
-            st.session_state["run_notice"] = "Loaded structural illustration `contracts/example_run.json` (no agents executed)."
+    def progress(states):
+        done = sum(v in ('COMPLETED', 'FAILED', 'SKIPPED') for v in states.values())
+        phase = 'Advocates' if all(states[r] == 'PENDING' for r in ('kant', 'mill', 'arendt')) else 'Judgments'
+        bar.progress(done / 7, f'{phase} · {done} of 7 roles finished')
 
-        valid_result, result_message = validate_result_input(st.session_state["run_data"])
-        if not valid_result:
-            bad = st.session_state["run_data"]
-            mode = bad.get("mode") if isinstance(bad, dict) else "mock"
-            st.session_state["run_data"] = make_failed_run_payload(mode, result_message)
-            st.session_state["run_notice"] = result_message
-        run_data = st.session_state["run_data"]
-        st.markdown("---")
-        st.caption(f"**Active View:** {st.session_state.get('run_source_label', '')}")
-        st.caption(f"Run ID: `{run_data['run_id']}` · Mode: `{run_data['mode']}`")
-        st.caption("Backend Status: " + ("Ready" if backend_ready else "Unavailable"))
-
-    with output.container():
-        if st.session_state.get("run_notice"):
-            st.info(st.session_state["run_notice"])
-        _render_run_mode_and_state_banner(run_data)
-        renderers = (
-            render_case_overview, render_evidence_registry, render_advocate_arguments,
-            render_judge_reports, render_validation_dashboard, render_execution_logs,
-            render_download_reports,
-        )
-        renderers[PAGES.index(page)](run_data, pack)
+    try:
+        with execution_slot(live, code):
+            state.run_data, state.run_notice = service.try_run_backend_tribunal(
+                mode=target, semantic_review=semantic, version=version, charge_sheet=sheet,
+                runs_dir=state.get('private_run_root') if hosted() else None, progress=progress)
+    except PermissionError as exc:
+        state.run_data = service.make_failed_run_payload(target, str(exc))
+    except Exception:
+        state.run_data = service.make_failed_run_payload(target, 'Execution failed. Check configuration and receipts.')
+    finally:
+        state.is_running_tribunal = False
+        state.run_source_label = 'Backend Run: ' + state.run_data['run_id']
+        bar.empty()
+    return True
 
 
-if __name__ == "__main__":
+def inspect_files(started):
+    state = st.session_state
+    selected = None
+    with st.expander('Inspect a previous result'):
+        st.write('Inspection makes no model calls. This is separate from charge-sheet submission.')
+        if not hosted():
+            excluded = []
+            files = service.discover_run_files(finalized_only=True, excluded=excluded)
+            if excluded:
+                st.warning(f'{len(excluded)} incomplete or unreadable run folders excluded.')
+            if files:
+                choices = {f.parent.name: f for f in files}
+                run_id = st.selectbox('Saved on this computer', list(choices))
+                if st.button('Load Selected Run') and not started:
+                    try:
+                        selected = service.load_json_file(choices[run_id])
+                        label = 'Saved Run: ' + run_id
+                    except (ValueError, OSError):
+                        st.error('The saved bundle is unavailable. Active view unchanged.')
+        file = st.file_uploader('Stored result · JSON up to 2 MB', key='result_file_uploader')
+        if st.button('Inspect Uploaded Result', disabled=file is None) and not started:
+            try:
+                selected = uploaded_json(file)
+                label = 'Inspected Result: uploaded file'
+                if not isinstance(selected, dict):
+                    raise ValueError
+            except (ValueError, RecursionError):
+                selected = None
+                st.error('Invalid result file. Check its size, JSON syntax and duplicate keys. Active view unchanged.')
+        if st.button('Inspect Example Schema') and not started:
+            selected = service.load_example_run()
+            label = 'Illustrative example'
+        if selected is not None:
+            try:
+                if not service.validate_result_input(selected)[0]:
+                    raise ValueError
+                ensure_safe(export_snapshot(selected))
+                state.run_data = selected
+                state.run_source_label = label
+                state.run_notice = ''
+            except (ValueError, TypeError, RecursionError):
+                st.error('Choose a consistent result.json without private content. Submit charge sheets under The case. Active view unchanged.')
+
+
+def active():
+    state = st.session_state
+    data = state.run_data
+    valid, reason = service.validate_result_input(data)
+    if not valid:
+        data = state.run_data = service.make_failed_run_payload('mock', reason)
+    if data['run_id'] == 'example-not-a-real-run':
+        if state.run_source_label:
+            st.info('Illustrative schema only. No agents were executed.')
+        return None
+    if data.get('execution_state') in ('PENDING', 'RUNNING'):
+        st.warning('Unfinished record · No final submissions are available. Check the original execution.')
+        return None
+    try:
+        ensure_safe(export_snapshot(data))
+    except ValueError:
+        st.error('Content withheld for privacy. Review the original file privately.')
+        return None
+    inspected = state.run_source_label.startswith(('Inspected Result:', 'Saved Run:'))
+    if inspected:
+        st.info('UNVERIFIED RESULT FILE · Historical inspection. Mode and origin are unauthenticated.')
+    version = {'v1': 'Version 1', 'v2': 'Version 2'}.get(data['audit'].get('version'), 'version unavailable')
+    st.caption(f"Displayed run: {version} · {data['mode']} · {data['run_id']}")
+    if data.get('status') != 'completed':
+        prefix = 'Partial failure' if data.get('judges') else 'Execution failed'
+        # A file's claimed error is untrusted text, never render embedded Markdown.
+        st.error(prefix if inspected else f"{prefix} · {data.get('error') or 'No complete panel available.'}")
+        if inspected:
+            copy(data.get('error') or 'No complete panel available.')
+        issues = {i['code'] for rec in data.get('validations', {}).values() for i in rec['issues']}
+        for issue in sorted(issues & GUIDANCE.keys()):
+            st.write(GUIDANCE[issue])
+        st.write('Open Evaluation and audit for details. Preserve available reports. A new run starts from the beginning.')
+    elif not inspected:
+        if data['mode'] == 'mock':
+            st.info('Offline demonstration complete · Fixed example outputs. No live models were used.')
+        else:
+            st.success('Live execution complete. Review the evidence and each independent judgment.')
+    return data
+
+
+def main():
+    st.set_page_config(page_title='Tribunal · TRB-JS-001', layout='wide', initial_sidebar_state='collapsed')
+    st.markdown(get_judicial_css(), unsafe_allow_html=True)
+    gate()
+    st.markdown("""<div class="mast"><span class="wordmark"><svg aria-hidden="true" width="37" height="36"
+    viewBox="0 0 40 40" fill="none" stroke="#896922" stroke-width="1.8" stroke-linejoin="round">
+    <path d="M20 3v31M5 11l15-3 15 3M10 10l-7 13h14L10 10M30 10l-7 13h14L30 10M3 23q7 9 14 0M23 23q7 9 14 0M11 34h18"/>
+    </svg>Tribunal</span><small>Case &nbsp; TRB-JS-001</small></div>""", unsafe_allow_html=True)
+    try:
+        accept_charge_sheet()
+        for role in ROLES:
+            profile(role)
+        pack = load_asset_pack()
+    except (ValueError, TypeError, KeyError, OSError, IndexError, AttributeError):
+        st.title('Case materials unavailable')
+        st.write('Tribunal compares four arguments and three independent judgments. Execution requires the authorized course pack.')
+        st.info('Ask the course administrator to provision the ten private files and verify the profiles. See the asset distribution guide.')
+        st.stop()
+    state = st.session_state
+    if 'run_data' not in state:
+        state.run_data = service.load_example_run()
+    state.setdefault('run_source_label', '')
+    state.setdefault('run_notice', '')
+    state.setdefault('epoch', 0)
+    state.setdefault('is_running_tribunal', False)
+    with st.container(key='nav'):
+        page = st.radio('Navigation', PAGES, horizontal=True, label_visibility='collapsed')
+    display = st.empty()
+    if page == PAGES[0]:
+        with st.container(key='intro'):
+            left, right = st.columns([1.32, 1], gap='large')
+            with left:
+                question, _, context = pack.case_fields['Question'].partition('?')
+                st.markdown(f'<div class="kicker">The decision</div><h1 class="question">{safe_text(question)}?</h1>'
+                            f'<div class="deck">{safe_text(context.strip())}</div>', unsafe_allow_html=True)
+                copy(pack.case_fields['What happened'])
+                st.write('Read four arguments, then compare three independent judgments. The final assessment belongs to you.')
+            with right, st.container(key='setup'):
+                started = setup()
+    else:
+        with st.expander('Set up a new tribunal'):
+            started = setup()
+    if started:
+        st.rerun()
+    with st.expander('Charge-sheet template'):
+        download(label='Download charge sheet (.json)', data=json.dumps(service.get_charge_sheet_template(), ensure_ascii=False, indent=2),
+                 file_name='charge_sheet_template.json', mime='application/json')
+    if page == PAGES[0]:
+        with st.expander('Agreed evidence · F11–F18'):
+            for key, text in pack.facts.items():
+                copy(f'{key}  {text}')
+        with st.expander('Open questions and evidence rules'):
+            for item in [*pack.open_questions, *pack.evidence_rules]:
+                copy(f'{item.number}. {item.text}')
+            st.caption('This build has no additional verified episode records.')
+    inspect_files(started)
+    with display.container():
+        data = active()
+        if data and page == PAGES[0]:
+            with st.expander('Current execution summary'):
+                st.metric('Independent Judges', f"{len(data['judges'])} / 3")
+                st.write(f"{len(data['advocates'])} accepted advocates. Open Arguments or Judgments to inspect their submissions.")
+        elif data:
+            {PAGES[1]: arguments, PAGES[2]: judgments, PAGES[3]: audit}[page](data, pack)
+        elif page != PAGES[0]:
+            st.info('No active execution. Start a tribunal from The case or inspect a saved result below.')
+
+
+if __name__ == '__main__':
     main()

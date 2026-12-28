@@ -32,8 +32,8 @@ class TestUIPagesSmoke(unittest.TestCase):
         at.run()
         self.assertFalse(at.exception, f"Initial AppTest raised: {at.exception}")
 
-        # Execute a fresh offline mock run through the sidebar Run Tribunal button
-        run_btn = next(b for b in at.sidebar.button if b.label == "Run Tribunal")
+        # Execute a fresh offline mock run through the primary case action
+        run_btn = next(b for b in at.button if b.label == "Run Tribunal")
         run_btn.click()
         at.run()
         self.assertFalse(at.exception, f"Run Tribunal raised: {at.exception}")
@@ -41,14 +41,15 @@ class TestUIPagesSmoke(unittest.TestCase):
         self.assertEqual(at.session_state["run_data"]["execution_state"], "COMPLETED")
         self.assertEqual(len(at.session_state["run_data"]["judges"]), 3)
 
-        # Navigate across all 7 pages in the real Streamlit runtime
-        page_options = list(next(r for r in at.sidebar.radio if r.label == "Navigation").options)
+        # All seven original functions are grouped into four sections.
+        page_options = list(next(r for r in at.radio if r.label == "Navigation").options)
+        self.assertEqual(page_options, ["The case", "Arguments", "Judgments", "Evaluation and audit"])
         for page_name in page_options:
-            nav_radio = next(r for r in at.sidebar.radio if r.label == "Navigation")
+            nav_radio = next(r for r in at.radio if r.label == "Navigation")
             nav_radio.set_value(page_name)
             at.run()
             self.assertFalse(at.exception, f"Page '{page_name}' raised: {at.exception}")
-            if page_name == "4. Three Independent Judge Reports":
+            if page_name == "Judgments":
                 # Verify all 3 judges render simultaneously side by side (no tabs)
                 self.assertEqual(len(at.tabs), 0)
                 rendered_html = "\n".join(m.value for m in at.markdown)
@@ -59,15 +60,15 @@ class TestUIPagesSmoke(unittest.TestCase):
                 self.assertIn("VERDICT: NOT JUSTIFIED", rendered_html)
 
         # Verify Upload Charge-Sheet JSON mode disables Run Tribunal until a valid charge sheet is uploaded
-        input_radio = next(r for r in at.sidebar.radio if r.label == "Input Source")
+        input_radio = next(r for r in at.radio if r.label == "Input Source")
         input_radio.set_value("Upload Charge-Sheet JSON")
         at.run()
         self.assertFalse(at.exception)
-        run_btn_disabled = next(b for b in at.sidebar.button if b.label == "Run Tribunal")
+        run_btn_disabled = next(b for b in at.button if b.label == "Run Tribunal")
         self.assertTrue(run_btn_disabled.disabled)
 
         # Switch to Example Schema illustration via button (inspection only)
-        ex_btn = next(b for b in at.sidebar.button if "Example Schema" in b.label)
+        ex_btn = next(b for b in at.button if "Example Schema" in b.label)
         ex_btn.click()
         at.run()
         self.assertFalse(at.exception)
@@ -93,9 +94,9 @@ class TestUIPagesSmoke(unittest.TestCase):
             at.session_state["run_source_label"] = payload["run_id"]
             at.run()
             self.assertFalse(at.exception)
-            nav_radio = next(r for r in at.sidebar.radio if r.label == "Navigation")
-            for page_name in ("1. Case Overview", "4. Three Independent Judge Reports", "5. Validation Dashboard", "6. Execution Logs and Retry History"):
-                nav_radio = next(r for r in at.sidebar.radio if r.label == "Navigation")
+            nav_radio = next(r for r in at.radio if r.label == "Navigation")
+            for page_name in ("The case", "Arguments", "Judgments", "Evaluation and audit"):
+                nav_radio = next(r for r in at.radio if r.label == "Navigation")
                 nav_radio.set_value(page_name)
                 at.run()
                 self.assertFalse(at.exception, f"State {payload['run_id']} failed on {page_name}: {at.exception}")
@@ -137,7 +138,7 @@ class TestUIPagesSmoke(unittest.TestCase):
         at.session_state["run_data"] = payload
         at.session_state["run_source_label"] = "Inconsistent saved run fixture"
         at.run()
-        next(r for r in at.sidebar.radio if r.label == "Navigation").set_value("4. Three Independent Judge Reports")
+        next(r for r in at.radio if r.label == "Navigation").set_value("Judgments")
         at.run()
         self.assertFalse(at.exception)
         verdicts = [m.value for m in at.markdown if "VERDICT:" in m.value and "verdict-seal" in m.value]
@@ -181,7 +182,7 @@ class TestUIPagesSmoke(unittest.TestCase):
         at.session_state["run_data"] = payload
         at.session_state["run_source_label"] = "Inspected Result: unverified.json"
         at.run()
-        next(r for r in at.sidebar.radio if r.label == "Navigation").set_value("7. Downloadable Reports")
+        next(r for r in at.radio if r.label == "Navigation").set_value("Evaluation and audit")
         at.run()
         self.assertFalse(at.exception)
         self.assertTrue(any("UNVERIFIED SOURCE" in str(item.value) for item in at.markdown))

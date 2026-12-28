@@ -1,7 +1,22 @@
 # Tribunal handoff · 28 December 2026
 
-**Current · [Iteration 09 verification](verification/ITERATION_09_VERIFICATION.md).**
-Owner plan `46050de`, implementation uncommitted. Both versions completed
+**Current · [Iteration 10 verification](verification/ITERATION_10_VERIFICATION.md) · PARTIAL.**
+Owner plan `f559358` follows `fb0d51e`. OpenCode's changes await owner review.
+The [guide](USER_GUIDE.md) covers four sections. Keep the three original bundles,
+six judgment reports, freeze, receipts and five calibration probes private in
+`runs/iteration10-f559358/`. V2.1 and V1.2 completed under identical conditions;
+V1.1 failed before judging. The runtime remained frozen through verification.
+The reviewer missed substantive defects, particularly prediction, institutional
+authority and source attribution. Review [R01–R44](verification/ITERATION_10_VERIFICATION.md#requirement-review)
+against the private reports. No academic approval or collective verdict.
+
+USD 0.587494180 reconciled. Paid activity closed. No release actions authorized.
+Use the [deployment runbook](DEPLOYMENT.md) only after resolving rights, private
+provisioning, hosted controls and owner authorization. Pause before Iteration 11;
+require a genuine owner commit and plan for a new development run.
+
+**Previous · [Iteration 09 verification](verification/ITERATION_09_VERIFICATION.md).**
+Owner plan `46050de`, implementation subsequently committed as `fb0d51e`. Both versions completed
 on freeze 2; V2.1 stopped before judging, V1.1 withheld Mill. All starts and
 diagnostic slots consumed. No further paid activity under this plan.
 Keep `runs/iteration09-46050de/` private; `review/` contains eight separate
