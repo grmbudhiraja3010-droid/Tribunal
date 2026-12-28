@@ -62,6 +62,15 @@ def test_identical_requests_except_model_with_repair_and_isolated_review(tmp_pat
                 else:
                     assert [a['role_id'] for a in data['untrusted_advocate_submissions']] == list(ADVOCATES)
             Draft202012Validator(schema).validate(output)
+            # Compare the enforced value across OpenRouter's two parameter spellings.
+            assert ('max_completion_tokens' in body) == (body['model'] in {
+                'openai/gpt-4.1-nano', 'openai/gpt-5-mini', 'openai/gpt-5-nano'})
+            if 'max_completion_tokens' in body:
+                assert 'max_tokens' not in body
+                body['max_tokens'] = body.pop('max_completion_tokens')
+            assert body['max_tokens'] == settings.max_output_tokens
+            if body['model'] in {'openai/gpt-5-mini', 'openai/gpt-5-nano'}:
+                assert body.pop('reasoning') == {'effort': 'low'}
             bodies.append({k: v for k, v in body.items() if k != 'model'})
             return httpx.Response(200, request=request, json={
                 'id': 'synthetic', 'object': 'chat.completion', 'created': 1, 'model': body['model'],

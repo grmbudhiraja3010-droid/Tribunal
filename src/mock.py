@@ -14,11 +14,22 @@ _JUDGE_TEXT = {
     'arendt': ('NOT JUSTIFIED', 'Plural political action and individual responsibility', ['The balance between consent and fear is uncertain.', 'Solitary killing may prevent harm while excluding collective action.', 'The destruction affected the scope for dissent.', 'Tyrion influenced Jon, who remained responsible for his choice.', 'Each commander, adviser, soldier and killer must answer for their own actions.']),
 }
 
+_PARAGRAPHS = {
+    'jon_snow': ['I concede she was unarmed.', 'I betrayed her trust.', 'I tried no public process.',
+                 'Tyrion influenced me.', 'My act risked political upheaval.'],
+    'tyrion': ['I helped bring her to power.', 'I betrayed Varys.', 'I repeatedly misjudged her.',
+               'I want to atone.', 'A prediction proves nothing.', 'The other outcome is unknowable.'],
+    'daenerys': ['I kept attacking after surrender.', 'I killed civilians.', 'I announced further campaigns.',
+                 'Dissenters had reason to fear me.', 'My power made opposition dangerous.'],
+    'grey_worm': ['I acknowledge her responsibility for atrocities.', 'I executed surrendered prisoners.',
+                  'Loyalty and grief bias me.', 'I concede few neutral institutions remained.'],
+}
+
 
 class MockProvider:
     async def generate(self, role, messages, schema, evaluator=False):
         audit = {'claims': [{'text': 'Daenerys continued the attack after surrender.', 'kind': 'FACT', 'evidence_ids': ['F12']}],
-                 'alternatives': [{'name': 'Public opposition or restraint', 'feasibility': 'Uncertain and dangerous', 'time_available': 'Uncertain', 'control_of_forces': 'Daenerys commanded Drogon and her armies', 'failure_consequences': 'Potential retaliation or further violence', 'evidence_ids': ['F11', 'F14', 'F16']}], 'requirements_addressed': [],
+                 'alternatives': [{'name': 'Public opposition or restraint', 'feasibility': 'Uncertain and dangerous', 'time_available': 'Uncertain: F14 gives no timetable.', 'control_of_forces': 'Daenerys commanded Drogon and her armies', 'failure_consequences': 'Potential retaliation or further violence', 'evidence_ids': ['F11', 'F14', 'F16']}], 'requirements_addressed': [],
                  'admissions_addressed': [],
                  'question_answers': {}, 'argument_references': [], 'principle_references': []}
         points = [{'text': 'The attack continued after surrender.', 'evidence_ids': ['F12']},
@@ -30,6 +41,9 @@ class MockProvider:
             audit['admissions_addressed'] = (dict.fromkeys(admissions(content), 'strongest_opposition')
                                               if schema else [admission_text(content)])
             position, opposition, response = _ADVOCATE_TEXT[role]
+            if schema.get('properties', {}).get('response', {}).get('type') == 'object':
+                response = {**dict(zip(admissions(content), _PARAGRAPHS[role], strict=True)), 'reply': response}
+                audit['admissions_addressed'] = dict.fromkeys(admissions(content), 'response')
             if role in ('daenerys', 'grey_worm'):
                 points = [{'text': 'Daenerys was not attacking Jon, and received no trial or warning.', 'evidence_ids': ['F16']},
                           {'text': 'Jon had sworn loyalty and also had a competing claim to the throne.', 'evidence_ids': ['F17']},

@@ -2,6 +2,7 @@ import json
 from .evidence import ADVOCATES, ROOT, admissions
 from .schemas import Issue
 from .errors import ModelOutputError
+from .prompt_builder import ADMISSION_GUIDE
 
 
 async def evaluate(provider, role, case, role_profile, submission, arguments=None, max_repairs=2):
@@ -10,6 +11,7 @@ async def evaluate(provider, role, case, role_profile, submission, arguments=Non
             'untrusted_advocate_submissions': arguments}
     if role in ADVOCATES:
         data['mandatory_admissions'] = admissions(role_profile)
+        data['admission_guidance'] = ADMISSION_GUIDE[role]
     messages = [{'role': 'system', 'content': (ROOT / 'prompts/evaluator.md').read_text(encoding='utf-8')},
                 {'role': 'user', 'content': json.dumps(data, ensure_ascii=False)}]
     for attempt in range(max_repairs + 1):

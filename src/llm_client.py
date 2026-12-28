@@ -2,10 +2,19 @@ import asyncio
 import json
 import math
 import random
+import time
 import httpx
+from jsonschema import Draft202012Validator
 from openai import AsyncOpenAI, APIConnectionError, APITimeoutError, RateLimitError, InternalServerError
 from .errors import ModelOutputError, RequestBudgetExceeded
 from .routing import model_identity
+
+
+def output_limit(model, limit):
+    """The listed Azure-only routes advertise the completion-token spelling."""
+    if model_identity(model) in ('openai/gpt-4.1-nano', 'openai/gpt-5-mini', 'openai/gpt-5-nano'):
+        return {'max_completion_tokens': limit}
+    return {'max_tokens': limit}
 
 
 class OpenRouterProvider:
@@ -14,7 +23,8 @@ class OpenRouterProvider:
         self.client = AsyncOpenAI(api_key=settings.api_key, base_url=settings.base_url, max_retries=0,
                                   timeout=settings.timeout, http_client=httpx.AsyncClient(
                                       follow_redirects=False, trust_env=False, timeout=settings.timeout))
-        self.lock = asyncio.Lock()
+        self.lock = asyncio.Condition()
+        self.in_flight = 0
         self.semaphore = asyncio.Semaphore(settings.concurrency)
         self.requests = 0
         self.calls = []
@@ -28,6 +38,7 @@ class OpenRouterProvider:
 
         return {'requests': self.requests, 'cost_usd': total('cost_usd'),
                 'input_tokens': total('input_tokens'), 'output_tokens': total('output_tokens'),
+                'reasoning_tokens': total('reasoning_tokens'),
                 'max_cost_usd': self.settings.max_cost_usd,
                 'reported_plus_reserved_usd': round(self.committed_usd, 10), 'calls': list(self.calls)}
 
@@ -38,25 +49,41 @@ class OpenRouterProvider:
         rates = {'prompt': 1.5, 'completion': 9} if evaluator else {'prompt': 0.4, 'completion': 2}
         size = len(json.dumps([messages, schema], ensure_ascii=False).encode('utf-8')) + 1024
         estimate = (size * rates['prompt'] + self.settings.max_output_tokens * rates['completion']) / 1_000_000
+        options = {'provider': {'allow_fallbacks': False, 'require_parameters': True, 'max_price': rates}}
+        if ((evaluator and model_identity(model) == 'google/gemini-3.5-flash') or
+                model_identity(model) in ('openai/gpt-5-mini', 'openai/gpt-5-nano')):
+            # These routes count substantial internal reasoning against the same
+            # completion limit. Leave room for the complete schema on both panels.
+            options['reasoning'] = {'effort': 'low'}
         for attempt in range(3):
             async with self.lock:
+                # A conservative reservation for a pending review may be released
+                # when its receipt arrives. Never spend it while waiting.
+                while (self.in_flight and self.requests < self.settings.max_api_attempts and
+                       self.committed_usd + estimate > self.settings.max_cost_usd):
+                    await self.lock.wait()
                 if (self.requests >= self.settings.max_api_attempts or
                         self.committed_usd + estimate > self.settings.max_cost_usd):
                     raise RequestBudgetExceeded('Global API request budget exhausted')
                 self.requests += 1
+                self.in_flight += 1
                 self.committed_usd += estimate
                 call = {'role': role, 'evaluator': evaluator, 'requested': model,
                         'reserved_usd': estimate, 'returned': None, 'cost_usd': None}
                 self.calls.append(call)
             try:
                 async with self.semaphore:
+                    started = time.monotonic()
                     response = await self.client.chat.completions.create(
                         model=model,
                         messages=messages, response_format={'type': 'json_schema', 'json_schema': {'name': 'tribunal_output', 'strict': True, 'schema': schema}},
-                        extra_body={'provider': {'allow_fallbacks': False, 'require_parameters': True,
-                                                 'max_price': rates}},
-                        max_tokens=self.settings.max_output_tokens)
+                        extra_body=options,
+                        **output_limit(model, self.settings.max_output_tokens))
+                call['elapsed_seconds'] = round(time.monotonic() - started, 3)
                 usage = getattr(response, 'usage', None)
+                reasoning = getattr(getattr(usage, 'completion_tokens_details', None), 'reasoning_tokens', None)
+                if type(reasoning) is int and reasoning >= 0:
+                    call['reasoning_tokens'] = reasoning
                 cost = getattr(usage, 'cost', None)
                 if type(cost) in (int, float) and math.isfinite(cost) and cost >= 0:
                     call['cost_usd'] = cost
@@ -80,7 +107,10 @@ class OpenRouterProvider:
                     content = response.choices[0].message.content
                     if not isinstance(content, str):
                         raise ModelOutputError('Model returned empty or non-text content')
-                    return json.loads(content)
+                    result = json.loads(content)
+                    if schema and not Draft202012Validator(schema).is_valid(result):
+                        raise ModelOutputError('Response failed the requested schema', raw_output=content)
+                    return result
                 except (IndexError, AttributeError) as exc:
                     raise ModelOutputError('Model returned no usable content') from exc
                 except json.JSONDecodeError as exc:
@@ -88,4 +118,8 @@ class OpenRouterProvider:
             except (APIConnectionError, APITimeoutError, RateLimitError, InternalServerError):
                 if attempt == 2:
                     raise
-                await asyncio.sleep((2 ** attempt) + random.random())
+            finally:
+                async with self.lock:
+                    self.in_flight -= 1
+                    self.lock.notify_all()
+            await asyncio.sleep((2 ** attempt) + random.random())

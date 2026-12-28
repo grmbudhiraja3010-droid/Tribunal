@@ -119,6 +119,9 @@ async def _execute(settings, provider, case, profiles, directory, started):
                         raw = await asyncio.wait_for(provider.generate(role, request, schema), timeout=settings.timeout)
                     except (ModelOutputError, json.JSONDecodeError, ValueError) as exc:
                         previous = getattr(exc, 'raw_output', None)
+                        if previous is not None:
+                            save(directory / 'attempts' / role / f'{attempt + 1}.json',
+                                 {'response': previous, 'request_hash': digest(request)})
                         issues = [Issue(code='malformed_model_output', message='Return a complete, valid JSON object matching the schema.', path='$')]
                         save(directory / 'attempts' / role / f'{attempt + 1}.validation.json', {'issues': [x.model_dump() for x in issues], 'semantic_status': semantic_status})
                         continue

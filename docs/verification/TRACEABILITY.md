@@ -1,26 +1,26 @@
 # Requirements traceability · 28 December 2026
 
-Map the [specification](../../SPECIFICATION.md) to observed behavior. PASS is scoped to the stated offline check. PARTIAL indicates incomplete coverage, FAIL a demonstrated defect, UNVERIFIED missing evidence. P1–P8 and historical R ratings come from the [initial audit](../audit/OPENCODE_INITIAL_AUDIT.md). [Iteration 03 verification](ITERATION_03_VERIFICATION.md) updates D5/E9/E10/E12 in the tested Windows environment. E13 remains UNVERIFIED. [Course status](../COURSE_COMPLIANCE.md) covers deadlines and D1–D6.
+Map the [specification](../../SPECIFICATION.md) to observed behavior. PASS is scoped to the stated check. PARTIAL indicates incomplete coverage, FAIL a demonstrated defect, UNVERIFIED missing evidence. P1–P8 and historical R ratings come from the [initial audit](../audit/OPENCODE_INITIAL_AUDIT.md). [Iteration 03 verification](ITERATION_03_VERIFICATION.md) updates D5/E9/E10/E12 in the tested Windows environment. E13 remains UNVERIFIED. [Course status](../COURSE_COMPLIANCE.md) covers deadlines and D1–D6. [Iteration 07](ITERATION_07_LIVE_VERIFICATION.md) distinguishes current offline checks from evidence on earlier live builds.
 
 ## Professor and workflow
 
 | ID | Status | Evidence | Remaining verification |
 |---|---|---|---|
 | PROF-01 | PASS (offline) | D1, P3; `test_charge_sheet_and_states.py` and `app.py` | Repeat upload on deployed build |
-| PROF-02 | PASS (offline) | D2, P1; `test_pipeline.py`, `test_end_to_end_controls.py` | Keep canaries for generation, reviews and repairs; see ENG-19 |
+| PROF-02 | PARTIAL | D2, P1; V1 isolated live requests, both versions offline | V2 judge delivery blocked by advocate failure |
 | PROF-03 | PARTIAL | D3, P2; advocate schema and validators | R01–R05, substantive concessions and support |
 | PROF-04 | PARTIAL | D3, P2; judge schema and question checks | R06–R10 and framework-specific reasoning |
-| PROF-05 | PASS (offline) | D4; `judge_reports.py`, `test_ui_pages_smoke.py` | Recheck hosted layouts and separate exports |
+| PROF-05 | PARTIAL | D4; V1 live bundle, both mock panels and separate exports in AppTest | V2 live panel and hosted layout |
 | PROF-06 | PASS (offline) | D5, P4–P6; retained upload across all pages, failed download payload, partial peers, Windows failure and reopen tests | Repeat on authorized deployed build |
 | PROF-07 | UNVERIFIED | D6; no independent access record | Obtain permissions; verify URLs and deployed revision |
 | PROF-08 | PARTIAL | Local log and tracked files in [index](../audit/AUDIT_INDEX.md) | Confirm delivered revision, reviewer access and first build evidence |
 | PROF-09 | PARTIAL | Seven-stage index; early records retrospective | Preserve missing early provenance explicitly |
 | PROF-10 | PARTIAL | [Earlier design review](../qa/DESIGN_SPEC_AND_USABILITY_REPORT.md); P3 and seven-page AppTest failure/navigation checks | Recheck novice use and hosted browser interaction |
-| PROF-11 | PARTIAL | [SDK interception](../../tests/unit/test_dual_version.py) and [same-app switch](../../tests/integration/test_dual_version_ui.py) test V1 and V2 offline | Confirm actual models, pricing, full live results and deployed access |
+| PROF-11 | PARTIAL | [SDK interception](../../tests/unit/test_dual_version.py), [same-app switch](../../tests/integration/test_dual_version_ui.py), actual IDs and receipts for calls made | V2 judge routes only probed; final shared revision and hosted access unverified |
 
 ## Case record
 
-Use the [44 individual acceptance rows](SEMANTIC_RUBRIC.md) with the [original 44 assessments](../audit/OPENCODE_INITIAL_AUDIT.md). The historical count was **9 PASS, 35 PARTIAL**. [Iteration 05](../iterations/05-live-tribunal.md) found advocate defects and no live judge results. R01–R05 and R07–R10 remain partial, R06 is an enum check, R11–R18 passed preservation checks, and R19–R44 remain partial. R19–R24 are open questions. The dashboard's parsed count and fixture tests do not establish semantic coverage.
+Use the [44 individual acceptance rows](SEMANTIC_RUBRIC.md) with the [original 44 assessments](../audit/OPENCODE_INITIAL_AUDIT.md). The historical count was **9 PASS, 35 PARTIAL**. See the [current per-version findings](ITERATION_07_LIVE_VERIFICATION.md#requirement-review) for R01–R44. R11–R18 passed preservation checks; factual use is assessed separately. R19–R24 are open questions. No V2 judgment was available for inspection.
 
 ## Engineering
 
@@ -34,13 +34,13 @@ Use the [44 individual acceptance rows](SEMANTIC_RUBRIC.md) with the [original 4
 | ENG-06 | PARTIAL | `Alternative`, `test_semantic_and_retry_regressions.py` | Match each visible option to complete individual analysis |
 | ENG-07 | PARTIAL | P2 and marker-only cases in `test_backend_validators_adversarial.py` | Assess actual admissions and assigned answers |
 | ENG-08 | PASS (listed mechanical checks) | Validators, unit and adversarial negative cases | P2 remains outside these guarantees |
-| ENG-09 | PARTIAL | Injected review, isolation, human referral and per-attempt status tests | [Evaluator calibration](EVALUATOR_CALIBRATION.md) pending human labels and authorized review |
+| ENG-09 | PARTIAL | Live referral and missed defects; [offline paired examples](../../tests/unit/test_live_functional.py) | [Evaluator calibration](EVALUATOR_CALIBRATION.md) pending human labels and authorized review |
 | ENG-10 | PASS (offline) | `test_semantic_and_retry_regressions.py`, `test_pipeline.py` | Keep provider, role and evaluator budgets distinct |
 | ENG-11 | PASS (offline) | Backend, UI, saved state and CLI checks; zero, two and three accepted judgments | Recheck live/provider failures only with authorization |
-| ENG-12 | PASS (tested cases) | `test_backend_contract_integration.py`, P4 regressions; Iteration 05 failed without substitute judgments | Verify new routing live |
+| ENG-12 | PASS (tested cases) | P4 regressions; three live failures reopened without substitute judgments | Verify hosted failure paths |
 | ENG-13 | PASS (offline Windows) | E12/P6; `test_storage_integrity.py`, real reader locks, CLI and UI reopening | E13 unknown historical cause; no power-loss or remote filesystem guarantee |
 | ENG-14 | PARTIAL | `test_config.py`, concurrent budget tests | Release secret review, usage and deployment controls pending |
-| ENG-15 | PARTIAL | Iterations 04/05 measured two models; Iteration 06 intercepted actual SDK requests | Verify current generation schemas, panel pricing and latency live |
+| ENG-15 | PARTIAL | Iteration 07: 19 schema probes, 63 execution requests; pricing, usage and identity reconciled | V2 judge performance on case data and final-code live behavior |
 | ENG-16 | PARTIAL | Draft 2020-12 and generator tests pass; audit E7 | QA subset checker misses constraints; align coverage claims |
 | ENG-17 | PARTIAL | `.gitignore`, current tracked inventory, Iteration 02 file checks | Rights and release-history review still required |
 | ENG-18 | PASS (offline scope) | [Iteration 03 verification](ITERATION_03_VERIFICATION.md), repeated suites and separate mock batches | No live or hosted assurance |

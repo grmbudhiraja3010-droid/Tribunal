@@ -1,6 +1,8 @@
 # Tribunal handoff · 28 December 2026
 
-Start at [Iteration 06](iterations/06-agent-reliability.md) and [course status](COURSE_COMPLIANCE.md). The owner committed the plan at `6f8434f`. Both versions share the Streamlit and CLI workflow. The new tests exercise routing through intercepted SDK requests; the last actual [paid Tribunal execution](iterations/05-live-tribunal.md) failed at advocacy. New live compatibility and substance remain unverified.
+Start at [Iteration 07](iterations/07-live-functional-completion.md), the [verification report](verification/ITERATION_07_LIVE_VERIFICATION.md) and [course status](COURSE_COMPLIANCE.md). Owner plan `17d0717`; subsequent edits are uncommitted. Phase 1 PARTIAL: V1 completed once with significant evidence defects. V2 stopped twice at advocacy; no V2 judgments exist. Both versions used all authorized starts. The final checks were tested offline. Do not resume an old run or infer permission from unused funds.
+
+First review the original V1 judgments privately, especially F16, Q37 and Q44. Assess the rejected Grey Worm submissions against F11/F13 and the admissions, and review successful candidates for missed errors. Further execution requires a fresh decision on limits and a fixed shared revision. Preserve the four original bundles unchanged. Earlier handoffs below describe historical states only.
 
 Before another development run, record this work and the next plan in Git. Preserve the private pack, slides, runs and credentials. Verify current catalog IDs, strict schemas, processing rights and an explicit spending ceiling before any paid trial. Apply the [review rubric](verification/SEMANTIC_RUBRIC.md) and [calibration procedure](verification/EVALUATOR_CALIBRATION.md). Require separate release authorization, private hosting controls and independent signed-out repository and approved app access checks. Updated deadline: **29 December 2026, 23:55**.
 
