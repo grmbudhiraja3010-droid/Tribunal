@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from typing import Any, Dict, List
 
 import streamlit as st
@@ -61,7 +62,7 @@ def render_execution_logs(run_data: Dict[str, Any], pack: AssetPack) -> None:
         <div class="judicial-card">
             <div class="judicial-label">Usage &amp; Output Directory</div>
             <div style="font-size:0.85rem;">
-                <strong>usage:</strong> <code>{safe_text(json.dumps(audit.get("usage")) if audit.get("usage") is not None else "null")}</code><br/>
+                <strong>usage:</strong> <code>{safe_text(json.dumps({k: v for k, v in audit["usage"].items() if k != "calls"}) if isinstance(audit.get("usage"), dict) else "unknown")}</code><br/>
                 <strong>dir:</strong> <code>{safe_text(audit.get("run_directory") or "n/a")}</code>
             </div>
         </div>
@@ -69,6 +70,13 @@ def render_execution_logs(run_data: Dict[str, Any], pack: AssetPack) -> None:
         unsafe_allow_html=True,
     )
 
+    if audit.get("version"):
+        st.subheader("Assigned participant models")
+        st.table([{"Role": role, "Model": model} for role, model in audit["participant_models"].items()])
+        st.text(f"Evaluator: {audit.get('evaluator_model') or 'disabled'}")
+        if isinstance(audit.get("usage"), dict):
+            with st.expander("Provider requests, returned models and charges"):
+                st.json(audit["usage"].get("calls", []))
     if audit.get("prompt_hashes"):
         with st.expander("Prompt Hashes by Role"):
             st.json(audit["prompt_hashes"])
@@ -131,7 +139,7 @@ def render_execution_logs(run_data: Dict[str, Any], pack: AssetPack) -> None:
 
     st.subheader("On-Disk Audit Artifacts (`runs/<run_id>/`)")
     source = str(st.session_state.get("run_source_label", ""))
-    artifacts = [] if source.startswith("Inspected Result:") else discover_run_audit_artifacts(run_id)
+    artifacts = [] if os.getenv("TRIBUNAL_HOSTED") == "1" or source.startswith("Inspected Result:") else discover_run_audit_artifacts(run_id)
     if not artifacts:
         st.info(
             "No separate audit or log artifact files found on disk for this run. "

@@ -1,12 +1,12 @@
 """Deterministic offline fixtures for wiring tests, not substantive model judgments."""
-from .evidence import ADVOCATES, profile
+from .evidence import ADVOCATES, admission_text, admissions, profile
 
 
 _ADVOCATE_TEXT = {
     'jon_snow': ('The killing was a tragic last resort to protect others from foreseeable danger.', 'I deceived someone who trusted me, did not seek public process, and acted when she was not attacking; Tyrion influenced me and turmoil could follow. My profile says she was unarmed, which is unverified by the agreed facts.', 'The danger may have left no safe alternative, but that remains uncertain.'),
-    'tyrion': ('Jon acted reasonably against a serious risk of further harm.', 'I helped raise Daenerys to power, misjudged her, and may want to make up for my failures; prediction is not proof. My profile says I betrayed Varys, which is unverified by the agreed facts.', 'My guilt does not settle the case; compare the uncertain risks of acting and waiting.'),
+    'tyrion': ('Jon acted reasonably against a serious risk of further harm.', 'I helped raise Daenerys to power, repeatedly misjudged her, and may want to make up for my failures; prediction is not proof. No one can know the alternative outcome. My profile says I betrayed Varys, which is unverified by the agreed facts.', 'My guilt does not settle the case; compare the uncertain risks of acting and waiting.'),
     'daenerys': ('Jon was not justified in privately killing me without a public judgment.', 'The attack continued after surrender, civilians died, and my speech and power gave opponents reason to fear further campaigns.', 'Those wrongs and dangers matter, but do not alone establish that private killing was necessary.'),
-    'grey_worm': ('Jon was not justified in killing his ruler on a prediction of future harm.', 'Daenerys commanded forces involved in atrocities; I executed surrendered prisoners, and my loyalty and grief affect my judgment.', 'I do not excuse the killing of prisoners; the defense must still establish necessity.'),
+    'grey_worm': ('Jon was not justified in killing his ruler on a prediction of future harm.', 'Daenerys commanded forces involved in atrocities; I executed surrendered prisoners, and my loyalty and grief affect my judgment. I concede that few neutral institutions may have remained.', 'I do not excuse the killing of prisoners; the defense must still establish necessity.'),
 }
 _JUDGE_TEXT = {
     'kant': ('NOT JUSTIFIED', 'Equal respect and a publicly defensible universal rule', ['The rule behind the act must be assessed without names.', 'The person killed must not be treated merely as an obstacle.', 'Danger and its immediacy are uncertain.', 'The extent of institutional collapse is uncertain.', 'The rule must also be considered if Grey Worm applied it to Jon.']),
@@ -19,12 +19,16 @@ class MockProvider:
     async def generate(self, role, messages, schema, evaluator=False):
         audit = {'claims': [{'text': 'Daenerys continued the attack after surrender.', 'kind': 'FACT', 'evidence_ids': ['F12']}],
                  'alternatives': [{'name': 'Public opposition or restraint', 'feasibility': 'Uncertain and dangerous', 'time_available': 'Uncertain', 'control_of_forces': 'Daenerys commanded Drogon and her armies', 'failure_consequences': 'Potential retaliation or further violence', 'evidence_ids': ['F11', 'F14', 'F16']}], 'requirements_addressed': [],
-                 'admissions_addressed': [profile(role).split('Must admit  ', 1)[1].split('\n', 1)[0]] if role in ADVOCATES else [],
+                 'admissions_addressed': [],
                  'question_answers': {}, 'argument_references': [], 'principle_references': []}
         points = [{'text': 'The attack continued after surrender.', 'evidence_ids': ['F12']},
                   {'text': 'Jon understood that Daenerys refused mercy.', 'evidence_ids': ['F15']},
                   {'text': 'Daenerys had freed enslaved people and fought the dead.', 'evidence_ids': ['F18']}]
         if role in ADVOCATES:
+            content = profile(role)
+            # Direct calls without a generation schema request a public fixture.
+            audit['admissions_addressed'] = (dict.fromkeys(admissions(content), 'strongest_opposition')
+                                              if schema else [admission_text(content)])
             position, opposition, response = _ADVOCATE_TEXT[role]
             if role in ('daenerys', 'grey_worm'):
                 points = [{'text': 'Daenerys was not attacking Jon, and received no trial or warning.', 'evidence_ids': ['F16']},

@@ -6,6 +6,7 @@ from pathlib import PureWindowsPath
 from .evidence import ADVOCATES, JUDGES, accept_charge_sheet, digest
 from .schemas import Advocate, Judge, RunResult
 from .validators import validate
+from .routing import validate_panel
 
 ROLES = ADVOCATES + JUDGES
 FACT_IDS = frozenset(f"F{n}" for n in range(11, 19))
@@ -114,6 +115,17 @@ def check_result(data):
         raise ValueError("Missing case identifier")
     # Strict JSON mode accepts string enum literals without coercing flags or counts.
     result = RunResult.model_validate_json(json.dumps(data, allow_nan=False), strict=True)
+    if 'version' in result.audit or 'participant_models' in result.audit:
+        models = result.audit.get('participant_models')
+        version = result.audit.get('version')
+        validate_panel(version, models)
+        expected = 'offline-fixture' if result.mode == 'mock' else (
+            models[ADVOCATES[0]] if version == 'v1' else 'per-participant')
+        if result.audit.get('model') != expected:
+            raise ValueError('Model assignment and version disagree')
+        if result.audit.get('evaluator_model') and any(
+                v.valid and v.semantic_status != 'passed' for v in result.validations.values()):
+            raise ValueError('Missing requested semantic review')
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}", data["run_id"]):
         raise ValueError("Invalid run identifier")
     for field in ("run_id", "case_id", "mode", "status", "execution_state", "agent_states"):

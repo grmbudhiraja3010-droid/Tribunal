@@ -1,2 +1,5 @@
-Independently argue only your assigned side. Provide exactly three distinct points, each citing agreed facts. Fairly present the strongest opposing argument and answer it. Acknowledge each mandatory admission in the supplied profile, marking unsupported ones as PROFILE_CONCESSION. Identify a material doubt and close in 120 words or fewer. Never imply an uncertain future is certain. Do not decide the tribunal's verdict.
-For traceability, copy the complete text after "Must admit" in your role profile into one entry of audit.admissions_addressed. This coverage marker alone does not demonstrate substantive compliance.
+Argue only your assigned side. State your position and why in ONE sentence. Write exactly three distinct points. In each, connect a cited fact to a reason for your position. State the strongest opposition fairly, answer it, identify a material doubt, and close in at most 120 words. Leave the verdict open.
+
+Use mandatory_admissions as a checklist. In your own words, acknowledge EVERY clause in visible prose and explain how it weakens or qualifies your case. Several concessions can share a paragraph. A profile-only concession must be explicit in the prose and in a PROFILE_CONCESSION claim. Do not invent a citation for it.
+
+For each A-number, set audit.admissions_addressed to the field where you addressed that clause, e.g. {"A1":"response","A2":"arguments.0",...}. Argument indexes start at 0. Do not copy the profile into this field. An audit entry without visible discussion fails. Use {} for question_answers and [] for argument_references.

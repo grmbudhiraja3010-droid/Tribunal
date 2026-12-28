@@ -1,6 +1,6 @@
 # Tribunal software specification
 
-Version 2 · 20 December 2026 · TRB-JS-001 · For the student, course reviewer and implementers
+Specification revision 3 · 28 December 2026 · TRB-JS-001 · For the student, course reviewer and implementers
 
 The student examines Jon Snow's intentional killing of Daenerys through competing arguments and three independent moral and political judgments. The student keeps the final decision. The system supports this one case, with no vote, consensus, aggregate verdict or prescribed answer.
 
@@ -8,7 +8,7 @@ The student examines Jon Snow's intentional killing of Daenerys through competin
 
 ## A. Professor-mandated requirements
 
-Session 4 slides 3–8 and notes establish D1–D6. Slides 10–13 and 23 describe the workflow and record; slides 14–22 guide interaction design. PROF-09 and PROF-10 operationalize that guidance. The checkpoint is **22 December 2026, 12:00**; the final deadline is **24 December 2026, 23:59**.
+Session 4 slides 3–8 and notes establish D1–D6. Slides 10–13 and 23 describe the workflow and record; slides 14–22 guide interaction design. PROF-09 and PROF-10 operationalize that guidance. The checkpoint was **22 December 2026, 12:00**; the updated final deadline is **29 December 2026, 23:55** (Session 9 slide 25). The owner supplied the two-version amendment and confirmed no further case changes.
 
 | ID | Intended behaviour | Preconditions | Observable acceptance | Failure behaviour | Verification | Component or planned work |
 |---|---|---|---|---|---|---|
@@ -22,6 +22,7 @@ Session 4 slides 3–8 and notes establish D1–D6. Slides 10–13 and 23 descri
 | PROF-08 | Supply checkpoint evidence | First genuine build turns recorded | Reviewer can locate specification, context file and initial commits at the submitted revision by checkpoint time | Identify missing material; do not reconstruct commits | Inspect tracked files, log and reviewer access | `SPECIFICATION.md`, `AGENTS.md`, repository and iteration records |
 | PROF-09 | Retain attributable engineering records | Each development turn | Intent, specification, context, plan, execution, verification and audit trail trace to evidence, including failures and unresolved decisions | Label unknown or retrospective material and missing evidence | Follow links from a requirement to decision, revision and check | `docs/iterations/`, `docs/audit/`, `docs/decisions/`, `docs/verification/` |
 | PROF-10 | Specify and test understandable interaction | Empty view, staged input or active run | User can identify next action, source, state and limitations through the flow below | Explain blocked action, remedy and current result without stale success | Walk through empty, slow, invalid, completed, partial and failed flows on all seven pages | `app.py`, `ui/pages/`; planned usability retest |
+| PROF-11 | Offer both versions from one repository and deployed app | Same case, profiles, workflow, reviewer configuration and limits | V1 uses one participant model; V2 seven distinct participant models. Repairs use the assigned model. Show version and assignments with the active result | Reject missing, repeated V2 or automatic routing IDs before calls. Reject unexpected returned identities. No fallback | Compare outbound requests with only model removed, UI switch, live receipts and deployed repeat | `src/routing.py`, `src/llm_client.py`, `app.py`, [Iteration 06](docs/iterations/06-agent-reliability.md) |
 
 ### Interaction and information order
 
@@ -66,7 +67,7 @@ These are project decisions. The [API contract](contracts/API_CONTRACT.md) descr
 | ENG-07 | Demonstrate role fidelity | Correct role assigned | Advocate admission marker plus substantive concessions; judge references all four advocates and answers each assigned question with relevant reasoning | Missing keys fail validation; copied markers, empty logic and slogans fail substantive review | P2, marker-only adversarial cases, profile checklist | `SubmissionAudit`, validators, rubric |
 | ENG-08 | Reject mechanical defects | Raw candidate available | Schema, role ID, distinct points, evidence IDs, position, closing, question keys and known prohibited patterns checked | Return specific issues for repair or failure | Unit and adversarial mutations including 120/121 words | `src/schemas.py`, `src/validators.py` |
 | ENG-09 | Report optional semantic review accurately | Review enabled or status displayed | Requested reviewer evaluates all assertions, citations, temporal scope, concessions, alternatives and framework in isolation. `passed` means evaluator acceptance only. Disabled = `not_run`. Unknown, missing or unevaluated never appears as verified reasoning | Refuse mock+review. Rejection, contradiction, invalid/unavailable review cannot approve candidate; mark failed/error or reject malformed imports | Inject all statuses and failures; compare evaluator outcomes to independent labels | `src/evaluator.py`, `prompts/evaluator.md`, dashboard; calibration pending |
-| ENG-19 | Verify identity and completeness of all seven profiles | Authorized pack and extracts installed | Each nonempty extract equals the complete original section for that role, including duties and limits; use the verified version throughout | Reject missing, swapped, empty, edited or truncated profile before **any** model call | Repeat P8 on disposable copies for every role; assert zero calls | Planned exact section comparison in `src/evidence.py`, orchestration preflight |
+| ENG-19 | Verify identity and completeness of all seven profiles | Authorized pack and extracts installed | Each nonempty extract equals the complete original section for that role, including duties and limits; use the verified version throughout | Reject missing, swapped, empty, edited or truncated profile before **any** model call | Repeat P8 on disposable copies for every role; assert zero calls | Exact section comparison in `src/evidence.py`, orchestration preflight |
 
 ### Execution, persistence and display
 
@@ -110,5 +111,5 @@ The model-based evaluator is opt-in; ENG-09 applies whenever it is used or statu
 
 - The course owner must confirm redistribution, display, download and external processing rights. Private hosting alone cannot establish those permissions. A trusted asset distribution channel and clean-install evidence are pending.
 - The student must confirm submission access, time zone if needed, release authorization, host, retention and live request budget. Local commits do not establish public access.
-- Live structured-output compatibility, evaluator accuracy, cost and hosted usability remain unmeasured. The open-reader experiment establishes a Windows failure mechanism; the original intermittent cause remains unknown.
-- P2, P7 and P8 remain actionable. See [Iteration 03 evidence](docs/verification/ITERATION_03_VERIFICATION.md) for the scope of P4–P6 checks and [traceability](docs/verification/TRACEABILITY.md) for current statuses.
+- Iteration 05 measured a failed advocate phase. Both new live panels, judge schemas, reviewer calibration and hosted usability remain unverified. The original intermittent Windows cause remains unknown.
+- P2 and P7 remain actionable. See [Iteration 03 evidence](docs/verification/ITERATION_03_VERIFICATION.md) for P4–P6 and [traceability](docs/verification/TRACEABILITY.md) for P8.

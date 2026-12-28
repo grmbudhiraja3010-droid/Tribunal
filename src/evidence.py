@@ -6,6 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ADVOCATES = ('jon_snow', 'tyrion', 'daenerys', 'grey_worm')
 JUDGES = ('kant', 'mill', 'arendt')
+ROLES = ADVOCATES + JUDGES
 
 
 def digest(value):
@@ -66,9 +67,30 @@ def accept_charge_sheet(submission=None):
 
 def profile(role):
     folder = 'advocates' if role in ADVOCATES else 'judges'
-    if role not in ADVOCATES + JUDGES:
+    if role not in ROLES:
         raise ValueError('Unknown role')
     content = (ROOT / 'assets' / folder / (role + '.md')).read_text(encoding='utf-8')
-    if content.strip() not in (ROOT / 'assets/original_asset_pack.md').read_text(encoding='utf-8'):
+    original = (ROOT / 'assets/original_asset_pack.md').read_text(encoding='utf-8')
+    number = ROLES.index(role) + 2
+    sections = re.findall(rf'(?ms)^ ASSET {number:02d} · (?:ADVOCATE|JUDGE) PROFILE\n.*?(?=^ (?:ASSET |SOURCES$))', original)
+    if len(sections) != 1 or content.strip() != sections[0].strip():
         raise ValueError('Extracted role profile no longer matches the original asset pack: ' + role)
+    if role in ADVOCATES:
+        admission_text(content)
+    else:
+        first = 30 + 5 * JUDGES.index(role)
+        if re.findall(r'(?m)^(\d+)\.\s', content) != [str(n) for n in range(first, first + 5)]:
+            raise ValueError('Incorrect judge questions: ' + role)
     return content
+
+
+def admission_text(content):
+    matches = re.findall(r'(?m)^Must admit  (.+)$', content)
+    if len(matches) != 1 or not matches[0].strip():
+        raise ValueError('Incomplete advocate profile')
+    return matches[0].strip()
+
+
+def admissions(content):
+    parts = re.split(r';\s+|(?<=\.)\s+', admission_text(content))
+    return {f'A{i}': text for i, text in enumerate(parts, 1)}

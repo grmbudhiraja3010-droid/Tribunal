@@ -9,6 +9,7 @@ import time
 from .evidence import ADVOCATES, JUDGES, digest
 from .result_integrity import check_result, parse_json
 from .schemas import Advocate, Judge
+from .validators import normalize_admissions
 
 
 class StorageError(OSError):
@@ -121,7 +122,7 @@ def verify_artifacts(directory, data):
             raise ValueError("Final validation mismatch")
         if record["valid"]:
             model = Advocate if role in ADVOCATES else Judge
-            output = model.model_validate(raw["response"]).model_dump(mode="json")
+            output = model.model_validate(normalize_admissions(role, raw["response"])).model_dump(mode="json")
             if output != (advocates if role in ADVOCATES else data["judges"])[role]:
                 raise ValueError("Accepted submission mismatch")
     for role in JUDGES:

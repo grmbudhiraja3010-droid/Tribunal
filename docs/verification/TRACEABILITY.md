@@ -1,4 +1,4 @@
-# Requirements traceability · 20 December 2026
+# Requirements traceability · 28 December 2026
 
 Map the [specification](../../SPECIFICATION.md) to observed behavior. PASS is scoped to the stated offline check. PARTIAL indicates incomplete coverage, FAIL a demonstrated defect, UNVERIFIED missing evidence. P1–P8 and historical R ratings come from the [initial audit](../audit/OPENCODE_INITIAL_AUDIT.md). [Iteration 03 verification](ITERATION_03_VERIFICATION.md) updates D5/E9/E10/E12 in the tested Windows environment. E13 remains UNVERIFIED. [Course status](../COURSE_COMPLIANCE.md) covers deadlines and D1–D6.
 
@@ -16,10 +16,11 @@ Map the [specification](../../SPECIFICATION.md) to observed behavior. PASS is sc
 | PROF-08 | PARTIAL | Local log and tracked files in [index](../audit/AUDIT_INDEX.md) | Confirm delivered revision, reviewer access and first build evidence |
 | PROF-09 | PARTIAL | Seven-stage index; early records retrospective | Preserve missing early provenance explicitly |
 | PROF-10 | PARTIAL | [Earlier design review](../qa/DESIGN_SPEC_AND_USABILITY_REPORT.md); P3 and seven-page AppTest failure/navigation checks | Recheck novice use and hosted browser interaction |
+| PROF-11 | PARTIAL | [SDK interception](../../tests/unit/test_dual_version.py) and [same-app switch](../../tests/integration/test_dual_version_ui.py) test V1 and V2 offline | Confirm actual models, pricing, full live results and deployed access |
 
 ## Case record
 
-Use the [44 individual acceptance rows](SEMANTIC_RUBRIC.md) with the [original 44 assessments](../audit/OPENCODE_INITIAL_AUDIT.md). The initial count remains **9 PASS, 35 PARTIAL**. No new substantive model assessment. R01–R05 and R07–R10 remain partial, R06 is an enum check, R11–R18 passed preservation checks, and R19–R44 remain partial. R19–R24 are open questions. The dashboard's parsed count and fixture tests do not establish semantic coverage.
+Use the [44 individual acceptance rows](SEMANTIC_RUBRIC.md) with the [original 44 assessments](../audit/OPENCODE_INITIAL_AUDIT.md). The historical count was **9 PASS, 35 PARTIAL**. [Iteration 05](../iterations/05-live-tribunal.md) found advocate defects and no live judge results. R01–R05 and R07–R10 remain partial, R06 is an enum check, R11–R18 passed preservation checks, and R19–R44 remain partial. R19–R24 are open questions. The dashboard's parsed count and fixture tests do not establish semantic coverage.
 
 ## Engineering
 
@@ -33,21 +34,21 @@ Use the [44 individual acceptance rows](SEMANTIC_RUBRIC.md) with the [original 4
 | ENG-06 | PARTIAL | `Alternative`, `test_semantic_and_retry_regressions.py` | Match each visible option to complete individual analysis |
 | ENG-07 | PARTIAL | P2 and marker-only cases in `test_backend_validators_adversarial.py` | Assess actual admissions and assigned answers |
 | ENG-08 | PASS (listed mechanical checks) | Validators, unit and adversarial negative cases | P2 remains outside these guarantees |
-| ENG-09 | PARTIAL | Injected review, isolation and error tests | Real evaluator accuracy and unknown-status presentation unverified |
+| ENG-09 | PARTIAL | Injected review, isolation, human referral and per-attempt status tests | [Evaluator calibration](EVALUATOR_CALIBRATION.md) pending human labels and authorized review |
 | ENG-10 | PASS (offline) | `test_semantic_and_retry_regressions.py`, `test_pipeline.py` | Keep provider, role and evaluator budgets distinct |
 | ENG-11 | PASS (offline) | Backend, UI, saved state and CLI checks; zero, two and three accepted judgments | Recheck live/provider failures only with authorization |
-| ENG-12 | PASS (offline simulation) | `test_backend_contract_integration.py`, inspected-source warnings and P4 regressions | No live execution established |
+| ENG-12 | PASS (tested cases) | `test_backend_contract_integration.py`, P4 regressions; Iteration 05 failed without substitute judgments | Verify new routing live |
 | ENG-13 | PASS (offline Windows) | E12/P6; `test_storage_integrity.py`, real reader locks, CLI and UI reopening | E13 unknown historical cause; no power-loss or remote filesystem guarantee |
 | ENG-14 | PARTIAL | `test_config.py`, concurrent budget tests | Release secret review, usage and deployment controls pending |
-| ENG-15 | PARTIAL | Mocked SDK and injected provider tests | Actual schema compatibility, pricing and latency unknown |
+| ENG-15 | PARTIAL | Iterations 04/05 measured two models; Iteration 06 intercepted actual SDK requests | Verify current generation schemas, panel pricing and latency live |
 | ENG-16 | PARTIAL | Draft 2020-12 and generator tests pass; audit E7 | QA subset checker misses constraints; align coverage claims |
 | ENG-17 | PARTIAL | `.gitignore`, current tracked inventory, Iteration 02 file checks | Rights and release-history review still required |
 | ENG-18 | PASS (offline scope) | [Iteration 03 verification](ITERATION_03_VERIFICATION.md), repeated suites and separate mock batches | No live or hosted assurance |
-| ENG-19 | FAIL | P8, `src/evidence.py:profile` accepts empty/swapped extracts | Compare exact assigned sections and test truncation before calls |
+| ENG-19 | PASS (offline) | P8: 28 empty/swapped/truncated/edited checks across seven roles blocked before calls | Trust in privately distributed original remains necessary |
 | ENG-20 | PASS (offline) | E9/P4; `test_result_integrity.py` exercises explicit inspection, navigation, rerenders and downloads | Session state ends with the Streamlit session |
 | ENG-21 | PASS (offline) | E10/P5; strict import mutations, failed-judge citation, count and export checks, valid partial result | Files remain unauthenticated; substantive review separate |
 | ENG-22 | FAIL | P7, [private setup](../architecture/ASSET_DISTRIBUTION.md) | Source export fails alone; clean install with authorized bundle unverified |
-| ENG-23 | FAIL | Audit E16; shared discovery, downloads and execution logs | Require per-session access control and independent two-session checks |
+| ENG-23 | PARTIAL | Two hosted-mode AppTest sessions, separate roots, no history or artifact lookup, live disabled | Check real hosting, credentials, download URLs and retention; local mode remains single-user |
 
 ## C1–C5 follow-up
 

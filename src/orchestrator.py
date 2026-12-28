@@ -10,8 +10,8 @@ from openai import APIConnectionError, APITimeoutError, RateLimitError, Internal
 from .evidence import ADVOCATES, JUDGES, ROOT, accept_charge_sheet, digest, profile
 from .errors import ModelOutputError, RequestBudgetExceeded
 from .evaluator import evaluate
-from .prompt_builder import build
-from .schemas import Advocate, Judge, Issue, RunResult, Validation
+from .prompt_builder import build, generation_schema
+from .schemas import Issue, RunResult, Validation
 from .storage import StorageError, judgment_report, save, verify_artifacts, write_text
 from .validators import validate
 
@@ -46,8 +46,8 @@ async def run_tribunal(settings, provider=None, charge_sheet=None):
     # Reject malformed, wrong-case or altered inputs before creating a provider
     # and before any call can be made.
     case = accept_charge_sheet(charge_sheet)
-    for role in ADVOCATES + JUDGES:
-        profile(role)
+    profiles = {role: profile(role) for role in ADVOCATES + JUDGES}
+    owns_client = provider is None and settings.mode == 'live'
     if provider is None:
         if settings.mode == 'mock':
             from .mock import MockProvider
@@ -60,7 +60,7 @@ async def run_tribunal(settings, provider=None, charge_sheet=None):
     directory = Path(settings.runs_dir) / run_id
     try:
         directory.mkdir(parents=True, exist_ok=False)
-        return await _execute(settings, provider, case, directory, started)
+        return await _execute(settings, provider, case, profiles, directory, started)
     except StorageError as exc:
         exc.run_id = run_id
         raise
@@ -68,14 +68,25 @@ async def run_tribunal(settings, provider=None, charge_sheet=None):
         error = StorageError(directory, exc)
         error.run_id = run_id
         raise error from exc
+    finally:
+        if owns_client:
+            await provider.client.close()
 
 
-async def _execute(settings, provider, case, directory, started):
+async def _execute(settings, provider, case, profiles, directory, started):
     run_id = directory.name
     fact_ids = {f['evidence_id'] for f in case['facts']}
     evidence_hash = digest(case)
     save(directory / 'evidence_snapshot.json', case)
-    audit = {'evidence_hash': evidence_hash, 'judge_input_hash': None, 'usage': None, 'model': settings.model if settings.mode == 'live' else 'offline-fixture', 'started_at': datetime.now(timezone.utc).isoformat(), 'elapsed_seconds': None, 'run_directory': str(directory), 'prompt_hashes': {}}
+    audit = {
+        'evidence_hash': evidence_hash, 'judge_input_hash': None, 'usage': None,
+        'version': settings.version, 'participant_models': settings.participant_models,
+        'model': ('offline-fixture' if settings.mode == 'mock' else
+                  settings.model if settings.version == 'v1' else 'per-participant'),
+        'evaluator_model': settings.evaluator_model if settings.semantic_review else None,
+        'started_at': datetime.now(timezone.utc).isoformat(), 'elapsed_seconds': None,
+        'run_directory': str(directory), 'prompt_hashes': {},
+    }
     agent_states = {role: 'PENDING' for role in ADVOCATES + JUDGES}
     execution_state = 'PENDING'
     def checkpoint():
@@ -88,14 +99,14 @@ async def _execute(settings, provider, case, directory, started):
     async def run_role(role, arguments=None):
         agent_states[role] = 'RUNNING'
         checkpoint()
-        model = Advocate if role in ADVOCATES else Judge
-        messages = build(role, case, model.model_json_schema(), arguments)
+        schema = generation_schema(role, profiles[role])
+        messages = build(role, case, schema, arguments, role_profile=profiles[role])
         audit['prompt_hashes'][role] = digest(messages)
         previous = None
         issues = []
-        semantic_status = 'not_run'
         attempts = 0
         for attempt in range(settings.max_repairs + 1):
+            semantic_status = 'not_run'
             attempts += 1
             request = list(messages)
             if issues:
@@ -105,18 +116,18 @@ async def _execute(settings, provider, case, directory, started):
             try:
                 async with semaphore:
                     try:
-                        raw = await asyncio.wait_for(provider.generate(role, request, model.model_json_schema()), timeout=settings.timeout)
+                        raw = await asyncio.wait_for(provider.generate(role, request, schema), timeout=settings.timeout)
                     except (ModelOutputError, json.JSONDecodeError, ValueError) as exc:
                         previous = getattr(exc, 'raw_output', None)
                         issues = [Issue(code='malformed_model_output', message='Return a complete, valid JSON object matching the schema.', path='$')]
                         save(directory / 'attempts' / role / f'{attempt + 1}.validation.json', {'issues': [x.model_dump() for x in issues], 'semantic_status': semantic_status})
                         continue
                 save(directory / 'attempts' / role / f'{attempt + 1}.json', {'response': raw, 'request_hash': digest(request)})
-                output, issues = validate(role, raw, fact_ids)
+                output, issues = validate(role, raw, fact_ids, role_profile=profiles[role], generated=True)
                 if output is not None and not issues and settings.semantic_review:
                     try:
                         async with semaphore:
-                            issues = await asyncio.wait_for(evaluate(provider, role, case, profile(role), output.model_dump(mode='json'), arguments, settings.max_repairs), timeout=settings.timeout)
+                            issues = await asyncio.wait_for(evaluate(provider, role, case, profiles[role], output.model_dump(mode='json'), arguments, settings.max_repairs), timeout=settings.timeout)
                         semantic_status = 'failed' if issues else 'passed'
                     except (AuthenticationError, PermissionDeniedError, RequestBudgetExceeded, APIConnectionError, APITimeoutError, RateLimitError, InternalServerError, TimeoutError):
                         semantic_status = 'error'
@@ -130,6 +141,8 @@ async def _execute(settings, provider, case, directory, started):
                         semantic_status = 'error'
                         issues = [Issue(code='semantic_error', message='Semantic evaluator failed; no semantic approval was obtained', path='$')]
                 save(directory / 'attempts' / role / f'{attempt + 1}.validation.json', {'issues': [x.model_dump() for x in issues], 'semantic_status': semantic_status})
+                if any(issue.code == 'human_review_required' for issue in issues):
+                    break
                 if not issues:
                     agent_states[role] = 'COMPLETED'
                     checkpoint()
@@ -175,6 +188,8 @@ async def _execute(settings, provider, case, directory, started):
     execution_state = 'COMPLETED' if len(judges) == 3 else ('PARTIAL_FAILURE' if judges else 'FAILED')
     error = None if status == 'completed' else ('An advocate failed validation; judges were not started.' if len(advocates) != 4 else 'One or more judges failed validation.')
     audit['elapsed_seconds'] = round(time.monotonic() - started, 3)
+    if settings.mode == 'live' and hasattr(provider, 'usage_summary'):
+        audit['usage'] = provider.usage_summary()
     result = RunResult(run_id=run_id, mode=settings.mode, status=status, advocates=advocates, judges=judges, validations=validations, error=error, audit=audit, execution_state=execution_state, agent_states=agent_states)
     # result.json is the publication point. A manifest alone is never a result.
     data = result.model_dump(mode='json')

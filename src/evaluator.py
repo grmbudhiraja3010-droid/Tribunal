@@ -1,13 +1,17 @@
 import json
-from .evidence import ROOT
+from .evidence import ADVOCATES, ROOT, admissions
 from .schemas import Issue
 from .errors import ModelOutputError
 
 
 async def evaluate(provider, role, case, role_profile, submission, arguments=None, max_repairs=2):
     schema = {'type': 'object', 'additionalProperties': False, 'required': ['valid', 'issues'], 'properties': {'valid': {'type': 'boolean'}, 'issues': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False, 'required': ['code', 'message', 'path'], 'properties': {k: {'type': 'string'} for k in ('code', 'message', 'path')}}}}}
+    data = {'case': case, 'role_profile': role_profile, 'submission': submission,
+            'untrusted_advocate_submissions': arguments}
+    if role in ADVOCATES:
+        data['mandatory_admissions'] = admissions(role_profile)
     messages = [{'role': 'system', 'content': (ROOT / 'prompts/evaluator.md').read_text(encoding='utf-8')},
-                {'role': 'user', 'content': json.dumps({'case': case, 'role_profile': role_profile, 'submission': submission, 'untrusted_advocate_submissions': arguments}, ensure_ascii=False)}]
+                {'role': 'user', 'content': json.dumps(data, ensure_ascii=False)}]
     for attempt in range(max_repairs + 1):
         response = None
         try:

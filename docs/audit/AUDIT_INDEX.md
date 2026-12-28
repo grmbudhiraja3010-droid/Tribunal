@@ -1,6 +1,17 @@
 # Engineering audit index
 
-**Reader:** course reviewer or incoming maintainer · **Current through:** Iteration 03, 20 December 2026. Start with the [project purpose and demonstration](../../README.md), [current compliance](../COURSE_COMPLIANCE.md) and [open findings](../verification/TRACEABILITY.md). Historical statuses refer to the checks available when written.
+**Reader:** course reviewer or incoming maintainer · **Current through:** Iteration 06, 28 December 2026. Start with the [project purpose and demonstration](../../README.md), [current compliance](../COURSE_COMPLIANCE.md) and [open findings](../verification/TRACEABILITY.md). Historical statuses refer to the checks available when written.
+
+## Revisions after the Iteration 03 snapshot
+
+| Revision | Work and evidence |
+|---|---|
+| `4bce922` | [Iteration 03](../iterations/03-result-integrity.md) corrections and verification committed. |
+| `820c329` → `2ce75fe` | [Iteration 04](../iterations/04-live-api-verification.md) two small live structured-output checks passed. |
+| `62f360a` → `a1202b5` → `6f8434f` | [Iteration 05](../iterations/05-live-tribunal.md) plan, budget controls and first live failure. No judge calls. |
+| `6f8434f` | Owner's [Iteration 06 plan](../iterations/06-agent-reliability.md). Follow the updated [specification](../../SPECIFICATION.md), [context](../../AGENTS.md), [implementation and test record](../iterations/06-agent-reliability.md#reproducible-checks) and [handoff](../SESSION_HANDOFF.md). Completion changes remain local pending owner commit. |
+
+The original ledger and workflow table below describe the earlier review. No verified public or deployment URLs yet.
 
 ## Seven-stage workflow
 
@@ -41,7 +52,7 @@ The student attributes the earlier development to Codex and Antigravity. The [re
 | [Frontend review](2026-12-19-frontend-review.md) | [Five failing regressions](../verification/2026-12-19-frontend-review.md) |
 | [Authorized frontend fixes](2026-12-19-frontend-fixes.md) | [Subsequent checks and intermittent Windows errors](../verification/2026-12-19-frontend-fixes.md) |
 
-## Current limits and next evidence
+## Historical limits at Iteration 03
 
 The [Iteration 01 probes](OPENCODE_INITIAL_AUDIT.md) remain the historical baseline. [Iteration 03 verification](../verification/ITERATION_03_VERIFICATION.md) records failing regressions, corrections and Windows recovery checks for D5/E9/E10/E12. E13 remains unverified: no trace identifies the original intermittent trigger. P2, P7 and P8 cover open semantic, portability and profile defects. Release evidence remains outstanding.
 

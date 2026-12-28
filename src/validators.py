@@ -2,16 +2,32 @@ import re
 import json
 from pydantic import ValidationError
 from .schemas import Advocate, Judge, Issue
-from .evidence import profile
+from .evidence import ADVOCATES, admission_text, admissions, profile
+from .prompt_builder import ADMISSION_FIELDS
 
 
-def validate(role, raw, fact_ids):
+def normalize_admissions(role, raw, role_profile=None):
+    """Turn complete clause-to-field references into public audit metadata only."""
+    if role not in ADVOCATES or not isinstance(raw, dict) or not isinstance(raw.get('audit'), dict):
+        return raw
+    mapping = raw['audit'].get('admissions_addressed')
+    if not isinstance(mapping, dict):
+        return raw  # Existing stored public submissions and fixtures use a list.
+    content = role_profile or profile(role)
+    required = admissions(content)
+    if set(mapping) != set(required) or any(value not in ADMISSION_FIELDS for value in mapping.values()):
+        return raw  # Let schema validation reject any incomplete or unknown reference.
+    markers = [admission_text(content), *(f'{key}: {mapping[key]}' for key in required)]
+    return {**raw, 'audit': {**raw['audit'], 'admissions_addressed': markers}}
+
+
+def validate(role, raw, fact_ids, *, role_profile=None, generated=False):
     issues = []
     def add(code, message, path):
         issues.append(Issue(code=code, message=message, path=path))
     model = Advocate if role in ('jon_snow', 'tyrion', 'daenerys', 'grey_worm') else Judge
     try:
-        output = model.model_validate(raw)
+        output = model.model_validate(normalize_admissions(role, raw, role_profile))
     except ValidationError as exc:
         for e in exc.errors(include_url=False, include_input=False):
             add('schema', e['msg'], '.'.join(map(str, e['loc'])) or '$')
@@ -46,6 +62,8 @@ def validate(role, raw, fact_ids):
         if any(re.search(pattern, rendered) for pattern in patterns):
             add(code, 'Submission contains a prohibited or temporally ineligible passage', '$')
     if isinstance(output, Advocate):
+        if generated and not isinstance(raw['audit']['admissions_addressed'], dict):
+            add('admission_map', 'Map every mandatory A-number to its visible field.', 'audit.admissions_addressed')
         sentences = [part for part in re.split(r'[.!?]+', output.position.strip()) if part.strip()]
         if len(sentences) != 1:
             add('position_length', 'Position must be one sentence', 'position')
@@ -80,7 +98,6 @@ def validate(role, raw, fact_ids):
         if role == 'mill' and not output.audit.alternatives:
             add('missing_alternatives', 'Judge Mill must analyze at least one alternative to killing', 'audit.alternatives')
     if isinstance(output, Advocate):
-        admission_text = profile(role).split('Must admit  ', 1)[1].split('\n', 1)[0]
-        if admission_text not in output.audit.admissions_addressed:
-            add('missing_admissions', 'Include the exact Must admit profile text as an audit coverage key and address each admission in the submission', 'audit.admissions_addressed')
+        if admission_text(role_profile or profile(role)) not in output.audit.admissions_addressed:
+            add('missing_admissions', 'Address each mandatory admission visibly and map every A-number to the field containing it.', 'audit.admissions_addressed')
     return output, issues

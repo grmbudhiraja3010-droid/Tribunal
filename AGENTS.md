@@ -2,6 +2,8 @@
 
 Help the student assess TRB-JS-001 through four independent advocates and three independent judges. Never vote, merge rulings, predetermine a live outcome or decide for the student. OpenCode is the primary agent going forward. Credit the earlier implementation to Codex and Antigravity; preserve historical reports and their uncertainties.
 
+**Owner update, 28 December 2026:** one repository, one deployed app, two versions. V1 assigns the same LLM to seven participants; V2 assigns seven distinct LLMs. Only routing changes. Preserve identical case, prompts, checks, optional reviewer, repair limits and workflow. Final due **29 December 2026, 23:55**. Consult private Sessions 1–9 and notes as guidance; [Iteration 06](docs/iterations/06-agent-reliability.md) records sources and verification. Keep slides out of Git.
+
 ## Before each development-agent run
 
 1. **A real pre-run Git commit is mandatory.** The owner records the starting state and iteration plan before the agent runs. Check the plan, authorized scope, current revision and outstanding edits using permitted read-only inspection. If the committed plan/baseline is missing or cannot be confirmed, stop and flag it. Never create a retroactive record. This rule grants no Git write, push or publication permission.
@@ -17,7 +19,7 @@ Help the student assess TRB-JS-001 through four independent advocates and three 
 
 **Result integrity:** a new execution replaces the active view; saved and uploaded results need explicit inspection and remain unverified. Use `src/result_integrity.py` for role eligibility and `src/storage.py` for atomic writes and full bundle checks. A manifest alone cannot establish success. Preserve private attempts; never replay generation for storage recovery. Retain the [P4–P6 regressions](docs/verification/ITERATION_03_VERIFICATION.md).
 
-**Open defects:** [P2, P7 and P8](docs/audit/OPENCODE_INITIAL_AUDIT.md) cover unsupported prose, missing private assets and weak profile identity checks. Shared run discovery is unsafe for public sessions. The original intermittent Windows lock owner is unknown.
+**Open defects:** [P2 and P7](docs/audit/OPENCODE_INITIAL_AUDIT.md) cover unsupported prose and missing private assets. P8 now has assigned-section checks. A generated admission map identifies visible passages; the backend adds the canonical marker. Verify the prose separately. `human_review_required` stops a role. Keep local discovery off shared hosts; hosted mode and rights still need release review. The original intermittent Windows lock owner is unknown.
 
 ## Safe local verification
 
@@ -31,13 +33,16 @@ $env:STREAMLIT_BROWSER_GATHER_USAGE_STATS = 'false'
 $env:RUNS_DIR = 'runs'
 .\.venv\Scripts\python.exe -m pip check
 .\.venv\Scripts\python.exe -m pytest -q -rs --tb=short
-.\.venv\Scripts\python.exe main.py --mode mock
+.\.venv\Scripts\python.exe main.py --mode mock --version v1
+.\.venv\Scripts\python.exe main.py --mode mock --version v2
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
 `RUNS_DIR` configures CLI, UI mock storage and saved-file discovery. Use a fresh private temporary directory for regression runs. `main.py --inspect-run DIRECTORY` checks an existing local bundle without generation. Never inspect, echo, log or commit `.env` contents or keys. Check authorized local results privately; never publish raw outputs. No live calls without explicit authorization and a budget. Only the trusted OpenRouter HTTPS endpoint may receive its credentials.
 
 ## Close the iteration
+
+The total original OpenRouter budget is $5. Never infer available funds from an old report. Enforce the smaller authorized per-run limit via `MAX_COST_USD` and a provider-side limit. The local estimate cannot guarantee billing. Keep receipts private. Verify both versions offline before any authorized live check.
 
 Add regression tests for behavior changes. Regenerate affected schemas with `.\.venv\Scripts\python.exe -m src.contract_schemas` only in authorized contract work. Check frontend loading, failure states and exports; record exact counts, skips, failures and limitations. For documentation check links, IDs, scope and sensitive content. Maintain the specification, traceability, course status, iteration record and audit index. Record intent → specification → context → plan → execution → verification → audit trail with genuine revisions and decisions.
 

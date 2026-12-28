@@ -4,11 +4,11 @@ This course project helps a student examine a disputed decision. Four advocates 
 
 ## For the course reviewer
 
-| Checkpoint · 22 December 2026, 12:00 | Final · 24 December 2026, 23:59 |
+| Checkpoint · 22 December 2026, 12:00 | Final · 29 December 2026, 23:55 |
 |---|---|
 | [Specification](SPECIFICATION.md) · [Agent context](AGENTS.md) · [First commits and engineering record](docs/audit/AUDIT_INDEX.md) | [Six acceptance criteria](docs/COURSE_COMPLIANCE.md) · [Traceability](docs/verification/TRACEABILITY.md) · [44-item rubric](docs/verification/SEMANTIC_RUBRIC.md) |
 
-The [Streamlit interface and Python workflow](docs/architecture/OVERVIEW.md) validate a single case, run isolated roles in two phases and store local audit files. Pydantic checks structure. A separate optional model review and human inspection address reasoning quality.
+The [Streamlit interface and Python workflow](docs/architecture/OVERVIEW.md) support **Version 1** (one LLM for all participants) and **Version 2** (seven distinct LLMs). Only model assignment changes. Both use the same case, roles, validation, repair, judge barrier and comparison screen. The optional reviewer is separate from the seven participants. See [Iteration 06 and verification](docs/iterations/06-agent-reliability.md).
 
 ## Offline demonstration on Windows
 
@@ -31,16 +31,23 @@ $env:OPENAI_API_KEY = $null
 $env:STREAMLIT_BROWSER_GATHER_USAGE_STATS = 'false'
 $env:RUNS_DIR = 'runs'
 .\.venv\Scripts\python.exe -m pip check
-.\.venv\Scripts\python.exe main.py --mode mock
+.\.venv\Scripts\python.exe main.py --mode mock --version v1
+.\.venv\Scripts\python.exe main.py --mode mock --version v2
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-Choose the bundled sheet or upload the unchanged template. Keep **Backend Mock (Offline)** selected, click **Run Tribunal**, then open **4. Three Independent Judge Reports**. Inspect evidence and validation separately. A new execution becomes active even if it fails. To inspect an older result, click **Load Selected Run** or **Inspect Uploaded Result**. Inspected files remain unverified. Stop Streamlit with `Ctrl+C`.
+Choose the bundled sheet or upload the unchanged template. Select **Tribunal version**, keep **Backend Mock (Offline)** selected, click **Run Tribunal**, then open **4. Three Independent Judge Reports**. Page 6 shows the routing. A selector change stages the next run. A new execution becomes active even if it fails. To inspect an older result, click **Load Selected Run** or **Inspect Uploaded Result**. Inspected files remain unverified. Stop Streamlit with `Ctrl+C`.
 
 Check a local bundle without invoking agents using `.\.venv\Scripts\python.exe main.py --inspect-run "runs\<run_id>"`, substituting the actual directory. The app excludes incomplete or inconsistent folders. Keep them private for diagnosis. Use a disposable `RUNS_DIR` for `.\.venv\Scripts\python.exe -m pytest -q -rs --tb=short`.
 
-## Current evidence · 20 December 2026
+## Configuration and release · 28 December 2026
+
+For authorized live execution only, configure `OPENROUTER_API_KEY` privately. Version 1 uses `OPENROUTER_MODEL`. Version 2 uses the candidates in [routing.py](src/routing.py) or `OPENROUTER_V2_MODELS`, seven comma-separated explicit IDs in order: Jon, Tyrion, Daenerys, Grey Worm, Kant, Mill, Arendt. Confirm their current availability, distinct identities, structured output support and pricing before spending. Five OpenAI and two Google model IDs are proposed; the assignment is configurable. Use the same `OPENROUTER_EVALUATOR_MODEL` and review setting for both versions. The live UI defaults to review enabled; the CLI requires `--semantic-review`.
+
+`MAX_COST_USD` defaults to **0.50 per execution**. This local estimate uses reservations and returned provider charges. Keep a provider-side key limit as the final spending control across multiple runs. See [budget and deployment controls](docs/architecture/OVERVIEW.md). Paid execution, release and publication require separate authorization.
+
+## Verification
 
 [Iteration 03](docs/verification/ITERATION_03_VERIFICATION.md): three consecutive suites each returned **167 passed, 0 failed, 1 skipped, 22 subtests passed**. The backend-absent check skipped because the backend was installed. Mock outputs are handwritten fixtures. Live model behavior and evaluator accuracy remain unverified.
 
-The [independent audit](docs/audit/OPENCODE_INITIAL_AUDIT.md) found unsupported reasoning and weak role-file checks that remain open. Iteration 03 addressed stale judgments, contradictory imports and Windows persistence in offline tests. The original intermittent trigger remains unknown. Shared local history needs session isolation before public hosting. Public repository access and deployment remain unverified. The course Definition of Done is incomplete.
+The [first live execution](docs/iterations/05-live-tribunal.md) failed at the advocate barrier. [Iteration 06](docs/iterations/06-agent-reliability.md) adds profile verification, revised admissions, model routing and offline checks. These do not demonstrate reasoning quality or a successful live panel. Public repository access and deployment remain unverified.

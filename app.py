@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import hmac
+import os
+import uuid
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -74,6 +77,9 @@ def _render_run_mode_and_state_banner(run_data: Dict[str, Any]) -> None:
 
     if inspected:
         st.info("**UNVERIFIED RESULT FILE:** Its contents and claimed execution mode have not been authenticated.")
+    if audit_meta.get("version"):
+        label = "Version 1 · one shared model" if audit_meta["version"] == "v1" else "Version 2 · seven distinct models"
+        st.caption(f"Displayed run: {label}" + (" · simulated routing" if mode == "mock" else ""))
 
     if run_id == "example-not-a-real-run":
         st.info(
@@ -119,7 +125,28 @@ def main() -> None:
     st.markdown(get_judicial_css(), unsafe_allow_html=True)
 
     repo_root = get_repo_root()
-    pack = load_asset_pack(repo_root)
+    hosted = os.getenv("TRIBUNAL_HOSTED") == "1"
+    if hosted:
+        secret = os.getenv("TRIBUNAL_ACCESS_CODE", "")
+        if not secret:
+            st.error("Hosted access is disabled. The administrator must configure an access code.")
+            st.stop()
+        if not st.session_state.get("access_granted"):
+            with st.form("access"):
+                code = st.text_input("Course access code", type="password")
+                if st.form_submit_button("Enter Tribunal"):
+                    if hmac.compare_digest(code.encode(), secret.encode()):
+                        st.session_state["access_granted"] = True
+                        st.rerun()
+                    st.error("Invalid access code.")
+            st.stop()
+        if "private_run_root" not in st.session_state:
+            st.session_state["private_run_root"] = Path(os.environ.get("RUNS_DIR", "runs")) / uuid.uuid4().hex
+    try:
+        pack = load_asset_pack(repo_root)
+    except (OSError, ValueError):
+        st.error("Case materials unavailable. See docs/architecture/ASSET_DISTRIBUTION.md for private setup.")
+        st.stop()
     _init_session_state(repo_root)
     # Clear the previous page immediately, including while a new run is pending.
     output = st.empty()
@@ -190,15 +217,33 @@ def main() -> None:
         st.markdown("### 2. Run Tribunal")
         backend_ready = is_backend_available()
         exec_options = ["Backend Mock (Offline)"] if backend_ready else ["Backend Unavailable"]
-        if backend_ready:
+        if backend_ready and (not hosted or os.getenv("TRIBUNAL_ALLOW_LIVE") == "1"):
             exec_options.append("Backend Live (OpenRouter)")
 
+        version = st.selectbox("Tribunal version", ("v1", "v2"), format_func=lambda x:
+                               "Version 1 · One shared model" if x == "v1" else "Version 2 · Seven distinct models",
+                               key="tribunal_version")
         exec_mode = st.selectbox("Execution Mode", exec_options, index=0)
         semantic_toggle = False
         live_confirmed = True
         if backend_ready and exec_mode == "Backend Live (OpenRouter)":
-            semantic_toggle = st.checkbox("Enable Semantic Review (Evaluator Model)", value=False)
-            live_confirmed = st.checkbox("Confirm live OpenRouter API execution", value=False)
+            semantic_toggle = st.checkbox("Enable Semantic Review (Evaluator Model)", value=True)
+            from src.config import Settings
+            try:
+                preview = Settings(mode="live", semantic_review=semantic_toggle, version=version)
+                st.caption(f"Estimated spending limit: ${preview.max_cost_usd:.2f} · Up to {preview.max_api_attempts} requests. Provider billing may differ.")
+                with st.expander("Model assignments"):
+                    st.json(preview.participant_models)
+                    if semantic_toggle:
+                        st.text(f"Reviewer: {preview.evaluator_model}")
+                live_confirmed = st.checkbox("Confirm live OpenRouter API execution", value=False,
+                                             key=f"confirm_{version}_{semantic_toggle}")
+            except (ValueError, OSError):
+                st.error("Check OpenRouter configuration, model IDs and spending limits.")
+                live_confirmed = False
+                backend_ready = False
+        else:
+            st.caption("Offline fixtures simulate the selected version. No LLMs are called.")
 
         run_disabled = (
             bool(st.session_state.get("is_running_tribunal", False))
@@ -226,6 +271,8 @@ def main() -> None:
                             semantic_review=semantic_toggle,
                             repo_root=repo_root,
                             charge_sheet=staged_charge_sheet,
+                            version=version,
+                            runs_dir=st.session_state.get("private_run_root") if hosted else None,
                         )
                     st.session_state["run_data"] = result_data
                     st.session_state["run_source_label"] = f"Backend Run ({result_data.get('run_id', target_mode)})"
@@ -242,7 +289,7 @@ def main() -> None:
         st.markdown("### 3. Inspect Stored Run (`result.json`)")
         st.caption("Inspection only — loading a saved result does not execute models or validate as a charge sheet.")
         excluded = []
-        saved_runs = discover_run_files(repo_root, finalized_only=True, excluded=excluded)
+        saved_runs = [] if hosted else discover_run_files(repo_root, finalized_only=True, excluded=excluded)
         if excluded:
             st.warning(f"{len(excluded)} run folder(s) excluded: incomplete, inconsistent or unreadable.")
         if saved_runs:
@@ -260,6 +307,8 @@ def main() -> None:
                         st.session_state["run_notice"] = f"Loaded unverified stored run `{selected_name}`."
                 except (OSError, ValueError):
                     st.error("Stored run is incomplete, inconsistent or unreadable. Active view unchanged.")
+        elif hosted:
+            st.caption("Server history is disabled. Inspect only a file you provide.")
         else:
             st.caption("No finalized runs available. Incomplete or inconsistent folders are excluded.")
 

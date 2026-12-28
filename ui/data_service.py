@@ -234,6 +234,8 @@ def try_run_backend_tribunal(
     repo_root: Optional[Path] = None,
     charge_sheet: Optional[Dict[str, Any]] = None,
     provider: Any = None,
+    version: str = "v1",
+    runs_dir: Optional[Path] = None,
 ) -> Tuple[Dict[str, Any], str]:
     """Delegate execution to src.orchestrator.run_tribunal.
 
@@ -265,7 +267,7 @@ def try_run_backend_tribunal(
         return make_failed_run_payload(mode, msg), msg
 
     settings_obj: Any = None
-    target_runs_dir = _runs_dir(repo_root)
+    target_runs_dir = runs_dir or _runs_dir(repo_root)
     for mod_name, cls_name in (
         ("src.config", "Settings"),
         ("src.settings", "Settings"),
@@ -277,9 +279,13 @@ def try_run_backend_tribunal(
             if cls is not None:
                 settings_obj = cls(
                     mode=mode,
+                    version=version,
                     semantic_review=semantic_review,
                     runs_dir=target_runs_dir,
                 )
+                if runs_dir is not None and settings_obj.runs_dir != target_runs_dir:
+                    from dataclasses import replace
+                    settings_obj = replace(settings_obj, runs_dir=target_runs_dir)
                 break
         except Exception as exc:
             msg = f"Configuration failed ({_sanitize_error_message(exc)})."
@@ -307,6 +313,9 @@ def try_run_backend_tribunal(
         valid, reason = validate_result_input(data)
         if not valid or data.get("mode") != mode:
             msg = reason if not valid else "Backend returned a different execution mode."
+            return make_failed_run_payload(mode, msg), msg
+        if data.get("audit", {}).get("version", "v1") != version:
+            msg = "Backend returned a different Tribunal version."
             return make_failed_run_payload(mode, msg), msg
         exec_state = data.get("execution_state") or str(data.get("status", "")).upper()
         if exec_state in ("FAILED", "PARTIAL_FAILURE") or data.get("status") in ("failed", "incomplete"):
@@ -530,6 +539,14 @@ def build_markdown_dossier(run_data: Dict[str, Any], pack: AssetPack, *, unverif
     audit_meta = run_data.get("audit") or {}
     if audit_meta.get("model"):
         lines.append(f"- **Model / Fixture Source:** `{audit_meta.get('model')}`")
+    if audit_meta.get("version"):
+        lines.append(f"- **Tribunal version:** `{audit_meta['version']}`")
+        for role, model in audit_meta["participant_models"].items():
+            lines.append(f"  - `{role}`: `{model}`")
+        lines.append(f"- **Evaluator:** `{audit_meta.get('evaluator_model') or 'disabled'}`")
+        usage = audit_meta.get("usage")
+        if isinstance(usage, dict):
+            lines.append(f"- **Requests:** {usage.get('requests')} · **Reported cost (USD):** {usage.get('cost_usd') if usage.get('cost_usd') is not None else 'unknown'}")
     if run_data.get("error"):
         lines.append(f"- **Run Notice / Error:** {run_data.get('error')}")
     lines.append("")
@@ -635,6 +652,9 @@ def build_role_markdown_report(role_id: str, run_data: Dict[str, Any], pack: Ass
     val = validations.get(role_id) or {}
     is_mock = not unverified and (run_data.get("mode") == "mock" or (run_data.get("audit") or {}).get("model") == "offline-fixture")
     mock_note = "> **OFFLINE MOCK FIXTURE:** Deterministic test data only; not a genuine model-generated output.\n\n" if is_mock else ""
+    audit = run_data.get("audit") or {}
+    if audit.get("version"):
+        mock_note += f"Version: `{audit['version']}` · Assigned model: `{audit['participant_models'][role_id]}`\n\n"
     if role_id in ADVOCATE_ORDER:
         prof = pack.advocate_profiles.get(role_id)
         sub = (run_data.get("advocates") or {}).get(role_id)

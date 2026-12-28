@@ -1,5 +1,13 @@
 # Tribunal backend contract (version 1)
 
+## Participant routing extension · 28 December 2026
+
+`Settings.version` and CLI `--version` select `v1` (default, one shared `model`) or `v2` (seven distinct IDs in `panel`, ordered as the stable roles below). The evaluator is separate. Public role schemas are unchanged. New `audit` fields include `version`, `participant_models` (role → configured ID) and `evaluator_model` (null when disabled). Mock runs use `fixture/` labels. Live `usage` records requests, input/output tokens, cost in USD, per-request IDs, role, purpose and reservations. Incomplete measurements yield null totals. Stored results without routing metadata remain unverified legacy records.
+
+`src/prompt_builder.py` specializes the provider schema by role. Judges receive five numeric question keys. Each advocate returns `audit.admissions_addressed` as a map of every A-number to a visible field. The backend retains the original response in `attempts/`. For public submissions it maps complete references into the existing string array: canonical profile marker followed by `A1: response` style references. This changes no prose. Incomplete maps fail validation. The evaluator receives the numbered requirements and candidate. `human_review_required` blocks acceptance and stops automatic repairs. Semantic status describes the current attempt.
+
+## Common interface
+
 The backend is a Python library and command-line program, not an HTTP service. Run `python main.py --mode mock` for an offline execution or `--mode live` for OpenRouter. `--semantic-review` enables optional independent model review. A run writes `runs/<run_id>/result.json` and individual audit artifacts. The path is printed on completion.
 
 `src.orchestrator.run_tribunal(settings, provider=None, charge_sheet=None)` is an async function returning a `RunResult` Pydantic model. `provider` can be injected for offline use. `charge_sheet` is a JSON-compatible object or a path to a JSON file; `None` selects the bundled record. The frontend may read `result.json` using the shape illustrated in `example_run.json`. The example is a structural illustration, not a completed or validated run.

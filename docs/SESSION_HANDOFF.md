@@ -1,4 +1,10 @@
-# Tribunal handoff · 20 December 2026
+# Tribunal handoff · 28 December 2026
+
+Start at [Iteration 06](iterations/06-agent-reliability.md) and [course status](COURSE_COMPLIANCE.md). The owner committed the plan at `6f8434f`. Both versions share the Streamlit and CLI workflow. The new tests exercise routing through intercepted SDK requests; the last actual [paid Tribunal execution](iterations/05-live-tribunal.md) failed at advocacy. New live compatibility and substance remain unverified.
+
+Before another development run, record this work and the next plan in Git. Preserve the private pack, slides, runs and credentials. Verify current catalog IDs, strict schemas, processing rights and an explicit spending ceiling before any paid trial. Apply the [review rubric](verification/SEMANTIC_RUBRIC.md) and [calibration procedure](verification/EVALUATOR_CALIBRATION.md). Require separate release authorization, private hosting controls and independent signed-out repository and approved app access checks. Updated deadline: **29 December 2026, 23:55**.
+
+## Previous handoff · 20 December 2026
 
 Current through [Iteration 03](iterations/03-result-integrity.md). OpenCode is the primary development agent and implemented the result-integrity changes. The earlier implementation is credited to Codex and Antigravity. Read [AGENTS.md](../AGENTS.md) for ownership, the mandatory owner-prepared commit before each agent run, and safe offline commands.
 
