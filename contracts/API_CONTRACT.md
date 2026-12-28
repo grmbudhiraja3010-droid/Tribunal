@@ -10,6 +10,14 @@ The live client checks JSON against the requested schema before normalization. F
 
 The same model adapter applies in both versions. GPT-4.1 Nano and GPT-5 Mini/Nano use `max_completion_tokens`; other configured routes use `max_tokens` with the same value. The Gemini 3.5 Flash reviewer and GPT-5 Mini/Nano use low reasoning effort to leave output space. This can affect reasoning quality. Usage includes per-call elapsed seconds for returned responses and reported reasoning tokens when available, included in completion usage. Unknown costs retain their reservation. No phase-wide limit is implicit in the app: the [Iteration 07 ledger](../docs/verification/ITERATION_07_LIVE_VERIFICATION.md) was a separate private verification control.
 
+### Iteration 09 · current behavior
+
+Public result fields are unchanged. V2 defaults to GPT-6 Luna for Grey Worm and GPT-6 Luna Pro for Arendt. Luna Pro uses low reasoning effort. The shared reviewer must be distinct from every participant. Responses reporting more output tokens than requested are charged and rejected. A valid trailing bracketed F11–F18 citation list can move inside the final punctuation of a generated position; the original attempt remains available.
+
+The reviewer receives role-specific instructions. A shortened `question_answers` path is matched to `audit.question_answers` only with verified excerpts. Unsupported UI assumptions, judicial obligations applied to advocates, unanchored findings and citation-only objections require human inspection. Duplicate malformed reviewer content stops the correction loop.
+
+New scoped attempts store `base_attempt`, `patch_format: nested`, the full provider `patch`, `target_paths` derived from findings and the reconstructed `response`. A unique excerpt may narrow a response to one paragraph. Question patches may include a subset of numbered answers. Only targeted paths are applied, including inside arrays; indexed option repairs must retain order and length. The entire candidate is checked again. A malformed scoped patch ends the role. The loader verifies scope and reconstruction and supports earlier nested and top-level records. [Live and offline boundaries](../docs/verification/ITERATION_09_VERIFICATION.md#controls-replay-and-residual-risk).
+
 ### Iteration 08 · provider format and repairs
 
 The public schemas remain unchanged. Judge generation uses a `response` object with one assessment per advocate ID plus `reply`, and each numeric `question_answers` value has `answer` and `basis`. The application joins these model-written strings in order. Grey Worm and Mill each supply five separate named alternatives; others select one. After the live runs a required `counterfactual` text per option was added to the provider format. It is projected into public `audit.claims` with the row's citations. Legacy public strings and earlier live attempts remain readable.

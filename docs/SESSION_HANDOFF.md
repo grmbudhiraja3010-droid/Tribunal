@@ -1,5 +1,23 @@
 # Tribunal handoff · 28 December 2026
 
+**Current · [Iteration 09 verification](verification/ITERATION_09_VERIFICATION.md).**
+Owner plan `46050de`, implementation uncommitted. Both versions completed
+on freeze 2; V2.1 stopped before judging, V1.1 withheld Mill. All starts and
+diagnostic slots consumed. No further paid activity under this plan.
+Keep `runs/iteration09-46050de/` private; `review/` contains eight separate
+judgment reports. Preserve wire captures, ledgers and both freezes.
+
+Owner review: compare the [per-version findings](verification/ITERATION_09_VERIFICATION.md#requirement-review)
+with the original case and reports. Priorities: Mill's timing and welfare
+analysis, both Q44 answers, Jon's F17 contradiction, assumptions about
+institutions and the reviewer misses. Grounding and scoped reconstruction
+changed after the live freeze. Final suite 342 passed, 1 skipped, 22 subtests
+passed; mock V1 and V2 inspected. Release and independent academic approval
+remain open. Review the working tree and commit a genuine plan before a new
+development run. Use the private Markdown index described in AGENTS.md.
+
+## Historical · Iteration 08
+
 Start at [Iteration 08](iterations/08-live-reliability-completion.md), the [verification report](verification/ITERATION_08_VERIFICATION.md) and [course status](COURSE_COMPLIANCE.md). Owner plan `f18175a`; subsequent edits are uncommitted. Phase 1B PARTIAL: V1 completed with reasoning defects. V2 reached all judges twice but retained only Kant and Mill on each start. Grey Worm's replacement is `openai/gpt-6-luna`. No V2 starts or diagnostics remain. No permission to resume or spend from the unused allocation.
 
 Inspect Arendt's unresolved referral privately. Review Jon's forecast, Grey Worm's prisoner rationale, Mill's timing and consequences, and Arendt's account of individual responsibility in V1. Preserve all historical bundles and the two freeze manifests. Latest counterfactual and judicial basis checks are offline-only. Further execution requires a fresh decision on limits and a fixed shared revision. Earlier handoffs below describe historical states only.

@@ -12,7 +12,7 @@ DEFAULT_PANEL = (
     'openai/gpt-6-luna',
     'openai/gpt-4o-mini',
     'openai/gpt-5-mini',
-    'openai/gpt-5-nano',
+    'openai/gpt-6-luna-pro',
 )
 
 

@@ -65,6 +65,10 @@ class MockProvider:
         first = {'kant': 30, 'mill': 35, 'arendt': 40}[role]
         verdict, principle, answers = _JUDGE_TEXT[role]
         audit['question_answers'] = {str(i): answer for i, answer in enumerate(answers, first)}
+        if role == 'arendt':
+            audit['question_answers']['44'] = (
+                'Daenerys chose to continue the attack. Tyrion chose to urge action. '
+                'Grey Worm executed prisoners. Jon chose to kill despite love and loyalty.')
         audit['argument_references'] = list(ADVOCATES)
         judge_reasons = {
             'kant': [{'text': 'Jon killed without warning or trial while Daenerys was not attacking him.', 'evidence_ids': ['F16']}, {'text': 'The destruction and refusal of mercy establish serious danger, but do not alone settle authority to kill.', 'evidence_ids': ['F12', 'F15']}],

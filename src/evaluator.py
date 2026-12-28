@@ -45,10 +45,18 @@ def locate(candidate, path):
 def anchored_issue(item, candidate):
     """Unsupported findings go to a human; never treat them as approval."""
     path = re.sub(r'\[(\d+)\]', r'.\1', item['path'].strip('$/ .').replace('/', '.')).removeprefix('submission.')
+    if path.startswith('question_answers.') and locate(candidate, path) is None:
+        path = 'audit.' + path
     value = locate(candidate, path)
     excerpt = item['excerpt'].strip()
     rendered = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
-    ambiguous = (item['severity'] == 'human_review_required' or item['code'] == 'human_review_required'
+    unsupported_context = re.search(r'\b(?:UI|front[- ]?end|render(?:ed|ing)?|streamlit|displayed|metadata is ignored)\b',
+                                    item['explanation'] + ' ' + item['correction'], re.I)
+    wrong_assignment = (candidate.get('role_id') in ADVOCATES and
+                        (path.startswith('audit.question_answers') or re.fullmatch(r'R(?:3\d|4[0-4])', item['requirement'])))
+    # A bare citation cannot anchor a dispute about the wording of an inference.
+    citation_only = '.evidence_ids' in path and re.fullmatch(r'F1[1-8]', excerpt)
+    ambiguous = (citation_only or wrong_assignment or unsupported_context or item['severity'] == 'human_review_required' or item['code'] == 'human_review_required'
                  or value is None or not excerpt or excerpt not in rendered
                  or not item['explanation'].strip() or not item['correction'].strip())
     code = 'human_review_required' if ambiguous else item['code']
@@ -62,8 +70,19 @@ async def evaluate(provider, role, case, role_profile, submission, arguments=Non
     if role in ADVOCATES:
         data['mandatory_admissions'] = admissions(role_profile)
         data['admission_guidance'] = ADMISSION_GUIDE[role]
-    messages = [{'role': 'system', 'content': (ROOT / 'prompts/evaluator.md').read_text(encoding='utf-8')},
+        task = ('This submission is advocacy. Check each mandatory admission and its implications in the actual '
+                'response (ENG-07), reasoned position, three points, strongest opposition, substantive reply, '
+                'pivotal doubt and closing (R01–05). Empty question_answers and argument_references are correct.')
+    else:
+        task = ('This is a judgment. The advocates’ mandatory admissions are not duties of the judge. Check principle, '
+                'reasons, objection, reply, reversal and engagement with each submission (R06–10). Assess the five '
+                'assigned questions in audit.question_answers directly. No repetition elsewhere is required. '
+                'Use paths such as audit.question_answers.' + next(iter(data['question_guide'])) + '.')
+        if role == 'arendt':
+            task += ' Q44 requires individual choices and accountability. Listing roles or obedience is insufficient.'
+    messages = [{'role': 'system', 'content': (ROOT / 'prompts/evaluator.md').read_text(encoding='utf-8') + '\n' + task},
                 {'role': 'user', 'content': json.dumps(data, ensure_ascii=False)}]
+    invalid = set()
     for attempt in range(max_repairs + 1):
         response = None
         try:
@@ -80,7 +99,9 @@ async def evaluate(provider, role, case, role_profile, submission, arguments=Non
                 if set(checks) != set(CHECKS) or any(not c['observation'].strip() for c in checks.values()):
                     raise ValueError('Missing assessment')
                 statuses = {c['status'] for c in checks.values()}
-                if 'human_review_required' in statuses:
+                if 'human_review_required' in statuses or any(re.search(
+                        r'\b(?:UI|frontend|streamlit|rendering|displayed)\b', c['observation'], re.I)
+                        for c in checks.values()):
                     return issues + [Issue(code='human_review_required', path='$',
                                            message='Reviewer identified unresolved support in its checks.')]
                 if response['valid'] != (statuses == {'supported'}):
@@ -97,6 +118,9 @@ async def evaluate(provider, role, case, role_profile, submission, arguments=Non
             if previous is None and response is not None:
                 previous = json.dumps(response, ensure_ascii=False)
             if previous is not None:
+                if previous in invalid:
+                    raise ModelOutputError('Repeated invalid evaluator response') from exc
+                invalid.add(previous)
                 messages.append({'role': 'assistant', 'content': previous})
             messages.append({'role': 'user', 'content': 'Your own previous evaluator output was invalid. Return only valid JSON matching the evaluator schema, with consistent valid and issues fields.'})
     raise ModelOutputError('Evaluator output unavailable')

@@ -1,5 +1,56 @@
 # Reviewer calibration · TRB-JS-001
 
+## Iteration 09 · measured calibration
+
+[Reusable collection](../../tests/unit/test_iteration09.py) · [Live record](ITERATION_09_VERIFICATION.md).
+Positive means a defect. Labels are engineering expectations, without
+independent human adjudication. The 20 pairs alter individual fields on
+otherwise constant fixtures. Tuning uses historical failure patterns;
+the separate holdout was fixed before measurement. Its topics were known
+to the developer. A valid edit cannot certify an entire fixture.
+
+| Method and unit | N | TP | TN | FP | FN | Precision | Recall | Referrals |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Deterministic checks, tuning edits | 24 | 12 | 12 | 0 | 0 | 100% | 100% | 0 |
+| Deterministic checks, held-out edits | 16 | 4 | 8 | 0 | 4 | 100% | 50% | 0 |
+| Deterministic checks, all edits | 40 | 16 | 20 | 0 | 4 | 100% | 80% | 0 |
+| Live reviewer, whole submissions, raw decisions | 3 | 2 | 0 | 1 | 0 | 66.7% | 100% | 0 |
+| Live reviewer, application disposition at evaluation time | 3 | 1 | 0 | 1 | 0 | 50% | 100% of classified positives | 1 |
+
+The four deterministic misses were a superficial counterargument, an
+unqualified counterfactual, an unsupported treaty and an unsupported
+inference of ambition. Keep those for contextual review. Scripted reviewer
+tests measure message delivery and failure handling only.
+
+Paid diagnostics 8–10 used the same evaluator prompt without labels.
+Two prior real candidates and one controlled mutation received **three real
+model reviews**. Their combined cost was $0.0661815.
+
+1. The historical V1 Arendt submission was defective. The reviewer detected
+   unsupported universal loss of agency and role-only reasoning, missed Q43,
+   and objected incorrectly to a qualified inference from F12. Two exact
+   excerpts were supplied with paths lacking the `audit` prefix. The
+   application referred the candidate. This counts as a detection in the
+   raw candidate matrix and an abstention in the disposition matrix.
+2. The provisional acceptable Grey Worm control was rejected for failing
+   to answer a judge-only question. This is a false positive.
+3. The same candidate with an invented military obligation in its closing
+   was correctly rejected with a matching excerpt and F13 explanation.
+
+The application disposition excludes the referral from binary metrics;
+it detected one of two defective candidates without referral. The tiny
+sample and the shared base of two examples preclude statistical claims.
+After measurement, the prompt separated advocate and judge duties. The
+application now canonicalizes a missing `audit` prefix only with exact
+excerpt verification and refers objections about unseen software or
+judicial questions assigned to advocates. Offline replay preserved both
+real objections to Q42 and Q44, referred the wrong-role finding and retained
+the military-code finding. After the live executions, an additional check
+referred the F12 citation-only objection on replay. These changes have no second paid calibration
+sample. The historical matrices above remain unchanged.
+
+## Original procedure and earlier evidence
+
 These are **proposed checks for human labelling**, not measured evaluator accuracy. Use the [rubric](SEMANTIC_RUBRIC.md) on a complete, privately held submission. Hold everything except the selected passage or reference constant. An independent reader labels each pair before seeing the reviewer output. Do not give the model the target labels. Score the targeted issue separately from any unrelated defects.
 
 | Target | Supported or explicit treatment | Deliberate defect |

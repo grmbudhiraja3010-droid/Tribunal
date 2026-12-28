@@ -53,7 +53,8 @@ class OpenRouterProvider:
         estimate = (size * rates['prompt'] + self.settings.max_output_tokens * rates['completion']) / 1_000_000
         options = {'provider': {'allow_fallbacks': False, 'require_parameters': True, 'max_price': rates}}
         if ((evaluator and model_identity(model) == 'google/gemini-3.5-flash') or
-                model_identity(model) in ('openai/gpt-5-mini', 'openai/gpt-5-nano')):
+                model_identity(model) in ('openai/gpt-5-mini', 'openai/gpt-5-nano',
+                                          'anthropic/claude-haiku-5.5', 'openai/gpt-6-luna-pro')):
             # These routes count substantial internal reasoning against the same
             # completion limit. Leave room for the complete schema on both panels.
             options['reasoning'] = {'effort': 'low'}
@@ -107,6 +108,8 @@ class OpenRouterProvider:
                     raise RuntimeError('Missing OpenRouter model ID')
                 try:
                     content = response.choices[0].message.content
+                    if call.get('output_tokens', 0) > self.settings.max_output_tokens:
+                        raise ModelOutputError('Reported completion exceeds requested limit', raw_output=content)
                     if not isinstance(content, str):
                         raise ModelOutputError('Model returned empty or non-text content')
                     result = json.loads(content)

@@ -169,11 +169,12 @@ class SemanticIntegrationTests(unittest.TestCase):
     def test_evaluator_malformed_output_gets_its_own_bounded_repair(self):
         from src.evaluator import evaluate
         class Evaluator:
-            def __init__(self, recover): self.calls = []; self.recover = recover
+            def __init__(self, recover, repeat=True): self.calls = []; self.recover = recover; self.repeat = repeat
             async def generate(self, role, messages, schema, evaluator=False):
                 self.calls.append(json.dumps(messages))
                 if not self.recover or len(self.calls) == 1:
-                    raise ModelOutputError(raw_output='{bad evaluator')
+                    suffix = '' if self.repeat else str(len(self.calls))
+                    raise ModelOutputError(raw_output='{bad evaluator' + suffix)
                 return {'valid': True, 'issues': []}
         for recover in (True, False):
             provider = Evaluator(recover)
@@ -185,7 +186,11 @@ class SemanticIntegrationTests(unittest.TestCase):
             else:
                 with self.assertRaises(ModelOutputError):
                     asyncio.run(evaluate(provider, 'kant', {}, 'profile', {}, max_repairs=2))
-                self.assertEqual(len(provider.calls), 3)
+                self.assertEqual(len(provider.calls), 2)
+        provider = Evaluator(False, repeat=False)
+        with self.assertRaises(ModelOutputError):
+            asyncio.run(evaluate(provider, 'kant', {}, 'profile', {}, max_repairs=2))
+        self.assertEqual(len(provider.calls), 3)
 
     def test_semantic_feedback_repairs_each_relevant_defect(self):
         cases = ('paraphrased_hindsight', 'marker_only', 'numeric_prediction', 'missing_counterfactual', 'empty_alternatives', 'unsupported_citation')

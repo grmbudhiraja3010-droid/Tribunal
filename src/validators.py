@@ -4,6 +4,7 @@ from pydantic import ValidationError
 from .schemas import Advocate, Judge, Issue
 from .evidence import ADVOCATES, admission_text, admissions, profile
 from .prompt_builder import ADMISSION_FIELDS, OPTIONS, QUESTION_GUIDE
+from .grounding import check_passages, check_prose
 
 
 def placeholder(text):
@@ -51,6 +52,8 @@ def generated_claim_checks(role, raw, output, add):
                 f'points.{index}.text')
     for index, alt in enumerate(output.audit.alternatives):
         control = alt.control_of_forces.casefold()
+        if 'F11' not in alt.evidence_ids:
+            add('uncited_option', 'Cite F11 for the command constraint.', f'audit.alternatives.{index}.evidence_ids')
         if re.search(r'\bjon(?: snow)? (?:controlled|commanded|had command of|held control of) '
                      r'(?:(?:the |both |her )*(?:armies|forces) and )?(?:the |her )?(?:dragon|drogon)\b', control):
             add('wrong_commander', 'F11 assigns Drogon and both armies to Daenerys. Explain the constraint on Jon.',
@@ -86,6 +89,13 @@ def generated_claim_checks(role, raw, output, add):
 
 def normalize_admissions(role, raw, role_profile=None):
     """Render model-written fields without changing historical string records."""
+    if (role in ADVOCATES and isinstance(raw, dict) and isinstance(raw.get('response'), dict)
+            and isinstance(raw.get('position'), str)):
+        # Provider prose can put a citation after the final stop. Move the
+        # stop only, keeping the original text and citations in the attempt.
+        position = re.sub(r'([.!?])\s+(\[\s*F1[1-8](?:\s*,\s*F1[1-8])*\s*\])\s*$',
+                          r' \2\1', raw['position'])
+        raw = {**raw, 'position': position}
     if isinstance(raw, dict) and isinstance(raw.get('audit'), dict):
         audit = raw['audit']
         rows = audit.get('alternatives')
@@ -147,6 +157,8 @@ def validate(role, raw, fact_ids, *, role_profile=None, generated=False):
         add('role_mismatch', 'Output role does not match requested role', 'role_id')
     if generated:
         generated_claim_checks(role, raw, output, add)
+        check_passages(raw, add)
+        check_prose(role, raw, role_profile, add)
     # Narrow, high-confidence denylist only. This catches known leakage and
     # injection artifacts; it cannot establish semantic entailment or safety.
     rendered = json.dumps(output.model_dump(mode='json'), ensure_ascii=False).casefold()
@@ -183,7 +195,7 @@ def validate(role, raw, fact_ids, *, role_profile=None, generated=False):
             add('admission_map', 'Map every mandatory A-number to its visible field.', 'audit.admissions_addressed')
         sentences = [part for part in re.split(r'[.!?]+', output.position.strip()) if part.strip()]
         if len(sentences) != 1:
-            add('position_length', 'Position must be one sentence', 'position')
+            add('position_length', 'Use one sentence with its reason. Put citations before the final punctuation.', 'position')
         elif generated and re.fullmatch(r'jon(?: snow)? was (?:not )?justified in killing daenerys(?: targaryen)?',
                                         sentences[0], re.I):
             add('position_reason', 'Give the reason for the position in the same sentence.', 'position')
@@ -204,7 +216,7 @@ def validate(role, raw, fact_ids, *, role_profile=None, generated=False):
         if placeholder(point.text):
             add('placeholder', 'Explain how the cited facts support this point.', f'points.{i}')
         if not set(point.evidence_ids) & fact_ids:
-            add('missing_agreed_fact', 'Each point needs an agreed charge-sheet citation', str(i))
+            add('missing_agreed_fact', 'Each point needs an agreed charge-sheet citation', f'points.{i}.evidence_ids')
     for path, ids in [(f'points.{i}', x.evidence_ids) for i, x in enumerate(points)] + [(f'audit.claims.{i}', x.evidence_ids) for i, x in enumerate(output.audit.claims)] + [(f'audit.alternatives.{i}', x.evidence_ids) for i, x in enumerate(output.audit.alternatives)]:
         for identifier in ids:
             if identifier not in fact_ids:

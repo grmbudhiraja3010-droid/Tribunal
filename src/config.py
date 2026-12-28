@@ -45,7 +45,10 @@ class Settings:
         if self.semantic_review:
             model_identity(self.evaluator_model)
         object.__setattr__(self, 'panel', tuple(self.panel))
-        assign_models(self.version, self.mode, self.model, self.panel)
+        participants = self.participant_models
+        if self.semantic_review and model_identity(self.evaluator_model) in {
+                model_identity(value) for value in participants.values()}:
+            raise ValueError('The semantic reviewer must be distinct from every participant.')
         url = urlparse(self.base_url)
         if url.scheme != 'https' or url.hostname != 'openrouter.ai' or url.username or url.password or url.port not in (None, 443):
             raise ValueError('OPENROUTER_BASE_URL must use HTTPS on openrouter.ai')

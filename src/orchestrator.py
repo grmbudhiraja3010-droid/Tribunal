@@ -12,7 +12,7 @@ from .evidence import ADVOCATES, JUDGES, ROOT, accept_charge_sheet, digest, prof
 from .errors import ModelOutputError, RequestBudgetExceeded
 from .evaluator import evaluate
 from .prompt_builder import build, generation_schema
-from .repair import repair_plan
+from .repair import reconstruct, repair_plan
 from .schemas import Issue, RunResult, Validation
 from .storage import StorageError, judgment_report, save, verify_artifacts, write_text
 from .validators import validate
@@ -131,8 +131,12 @@ async def _execute(settings, provider, case, profiles, directory, started):
                         if requested is not schema:
                             if not Draft202012Validator(requested).is_valid(raw):
                                 raise ModelOutputError(raw_output=json.dumps(raw))
-                            record.update(patch=raw, base_attempt=attempt)
-                            raw = {**previous, **raw}
+                            paths = feedback['target_paths']
+                            record.update(patch=raw, base_attempt=attempt, patch_format='nested', target_paths=paths)
+                            try:
+                                raw = reconstruct(previous, raw, paths)
+                            except ValueError as exc:
+                                raise ModelOutputError(raw_output=json.dumps(raw)) from exc
                             if not Draft202012Validator(schema).is_valid(raw):
                                 raise ModelOutputError(raw_output=json.dumps(raw))
                     except (ModelOutputError, json.JSONDecodeError, ValueError) as exc:
@@ -142,6 +146,10 @@ async def _execute(settings, provider, case, profiles, directory, started):
                                  {'response': previous, 'request_hash': digest(request)})
                         issues = [Issue(code='malformed_model_output', message='Return a complete, valid JSON object matching the schema.', path='$')]
                         save(directory / 'attempts' / role / f'{attempt + 1}.validation.json', {'issues': [x.model_dump() for x in issues], 'semantic_status': semantic_status})
+                        if requested is not schema:
+                            # A rejected patch cannot serve as a complete base.
+                            # Never broaden its scope to a new full generation.
+                            break
                         if scoped and previous is not None:
                             key = digest(previous)
                             if key in malformed:

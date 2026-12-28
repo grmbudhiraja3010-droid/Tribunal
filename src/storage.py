@@ -10,6 +10,7 @@ from .evidence import ADVOCATES, JUDGES, digest
 from .result_integrity import check_result, parse_json
 from .schemas import Advocate, Judge
 from .validators import normalize_admissions
+from .repair import reconstruct, repair_path
 
 
 class StorageError(OSError):
@@ -118,7 +119,17 @@ def verify_artifacts(directory, data):
                 if n == 1 or raw.get("base_attempt") != n - 1 or not isinstance(raw["patch"], dict):
                     raise ValueError("Invalid repair reference")
                 prior = read_json(folder / f"{n - 1}.json")["response"]
-                if not isinstance(prior, dict) or {**prior, **raw["patch"]} != raw["response"]:
+                if not isinstance(prior, dict) or raw.get('patch_format') not in (None, 'nested'):
+                    raise ValueError("Invalid repair format")
+                targets = raw.get('target_paths')
+                if 'target_paths' in raw:
+                    issues = read_json(folder / f"{n - 1}.validation.json")['issues']
+                    if raw.get('patch_format') != 'nested' or not targets or targets != [
+                            repair_path(prior, i['path'], i['message']) for i in issues]:
+                        raise ValueError("Repair scope mismatch")
+                rebuilt = (reconstruct(prior, raw["patch"], targets) if raw.get('patch_format') == 'nested'
+                           else {**prior, **raw["patch"]})
+                if rebuilt != raw["response"]:
                     raise ValueError("Repair reconstruction mismatch")
             if n < record["attempts"] and not validation["issues"]:
                 raise ValueError("Unexpected retry after success")

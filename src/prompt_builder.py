@@ -34,14 +34,32 @@ QUESTION_GUIDE = {
 
 def guidance(role, case):
     # The accompanying case already carries the exact text for each ID.
-    result = {'evidence_limits': {key: {k: v for k, v in value.items() if k != 'text'}
+    result = {'evidence_limits': {key: value['does_not_establish']
                                   for key, value in evidence_map(case).items()},
               'discussion_focus': [topic for topic, roles in TOPICS.items() if role in roles],
-              'options': list(OPTIONS) if role in ('grey_worm', 'mill') else ['Choose ONE concrete action']}
+              'options': list(OPTIONS) if role in ('grey_worm', 'mill') else ['Choose one action for detailed analysis']}
     if role in JUDGES:
         start = 30 + JUDGES.index(role) * 5
         result['question_guide'] = {str(i): QUESTION_GUIDE[i] for i in range(start, start + 5)}
     return result
+
+
+# Keep framework-specific instructions out of the other judges' requests.
+JUDICIAL_TASK = {
+    'kant': 'Q30 state a rule without names or loaded terms, then test universal use. Q31 consider both sides. '
+            'Q32 distinguish protection from punishment. Q33 test the ordinary duty even if authority failed. '
+            'Q34 apply that same rule to Grey Worm killing Jon under equal uncertainty.',
+    'mill': 'Q35 estimate severity, likelihood in words and timing separately. Q36 compare your five rows. '
+            'Q37 weigh risks of the killing as possibilities. Q38 connect F18 and F12 to liberty over time. '
+            'Q39 compare two general rules if institutions failed.',
+    'arendt': 'Q40 distinguish acting together from command. Q41 examine prevention and exclusion. '
+              'Q42 identify groups and concrete possibilities for dissent or renewal. Q43 compare the warning '
+              'with Jon’s own inquiry, allowing for uncertainty about motive. Q44 give four sentences: '
+              'in answer assess Daenerys’s choice and Tyrion’s warning (F15 does not report an instruction to kill); '
+              'in basis assess Grey Worm’s own '
+              'execution of prisoners and Jon’s choices both as lover and killer. Name each person and '
+              'explain why their particular action carries responsibility.',
+}
 
 # Interpretive boundaries for the assigned profile only. No additional facts.
 ADMISSION_GUIDE = {
@@ -49,7 +67,8 @@ ADMISSION_GUIDE = {
         'A1 unarmed, A2 deception of trust, A3 no public attempt and A4 personal influence are '
         'profile concessions. Explicitly admit each in first person. Do not attach F IDs to those concessions. '
         'Separately, F16 says no attack, warning or trial, F17 gives bonds and F15 a warning. '
-        'A5 is a prediction of possible turmoil (F11, F17), never a known consequence.'),
+        'A5 is a prediction of possible turmoil (F11, F17), never a known consequence. '
+        'State your risk judgment as a belief. Explain what you feared and why despite uncertainty.'),
     'tyrion': (
         'A1–A4 are personal profile concessions only: your part in bringing her to power, betrayal of Varys, '
         'repeated misjudgments and need to atone. State them individually and explain the bias. No fact IDs '
@@ -59,7 +78,8 @@ ADMISSION_GUIDE = {
         'A1–A2 acknowledge continuing the attack AFTER surrender and killing ordinary people explicitly (F12). '
         'A3 distinguish the announced further campaigns (F14) from the inference of further wars. '
         'A4 concede dissenters had GOOD REASON to fear you, explaining why (inference from F12, F13, F15); '
-        'do not claim to know their feelings. A5 acknowledge why ordinary opposition was dangerous '
+        'do not claim to know their feelings. Jon DID ask for mercy (F15); keep his understanding distinct. '
+        'A5 acknowledge why ordinary opposition was dangerous '
         '(inference from F11–F13). Do not minimize those harms.'),
     'grey_worm': (
         'A1 acknowledge command responsibility for atrocities (F11–F13). A2 own your execution of surrendered '
@@ -75,7 +95,11 @@ def generation_schema(role, role_profile):
     schema['properties']['role_id']['enum'] = [role]
     fields = schema['$defs']['SubmissionAudit']['properties']
     count = len(OPTIONS) if role in ('grey_worm', 'mill') else 1
-    fields['alternatives'].update(minItems=count, maxItems=count)
+    fields['alternatives'].update(minItems=count, maxItems=len(OPTIONS))
+    # Index arrays have no substantive function in the public contract.
+    for name in ('requirements_addressed', 'principle_references',
+                 'argument_references' if role in ADVOCATES else 'admissions_addressed'):
+        fields[name]['maxItems'] = 0
     alternative = schema['$defs']['Alternative']
     alternative['properties']['name']['enum'] = list(OPTIONS)
     alternative['properties']['counterfactual'] = {
@@ -87,9 +111,7 @@ def generation_schema(role, role_profile):
         clauses = admissions(role_profile)
         # Require prose at generation time. The visible response renders these
         # paragraphs in order, without inferring a concession from a pointer.
-        paragraphs = {key: {'type': 'string', 'minLength': 1,
-                            'description': f'Own this concession explicitly and explain its impact: {text}'}
-                      for key, text in clauses.items()}
+        paragraphs = {key: {'type': 'string', 'minLength': 1} for key in clauses}
         paragraphs['reply'] = {'type': 'string', 'minLength': 1,
                                'description': 'Answer the strongest objection directly.'}
         schema['properties']['response'] = {
@@ -107,7 +129,7 @@ def generation_schema(role, role_profile):
             'type': 'object', 'additionalProperties': False, 'required': ['answer', 'basis'],
             'properties': {
                 'answer': {'type': 'string', 'minLength': 1, 'description': f'Your own substantive answer to Q{n}.'},
-                'basis': {'type': 'string', 'minLength': 1, 'description': 'Apply a specific fact or explain the limit of the record.'},
+                'basis': {'type': 'string', 'minLength': 1, 'description': 'Explain why in a sentence applying the record. No citation lists.'},
             }} for n in range(first, first + 5)}
         replies = {r: {'type': 'string', 'description': f'As judge, assess an argument by {r} in third person.'}
                    for r in ADVOCATES}
@@ -143,9 +165,7 @@ def build(role, case, schema, arguments=None, *, role_profile=None):
         # The original numbered questions are in the profile. Do not give
         # the generator answer-shaped summaries it can copy into audit fields.
         data.pop('question_guide')
-        data['judicial_task'] = (f'You are the {role} framework judge. Re-read the five numbered questions '
-                                 'in your profile. Answer each directly with your assessment and case basis. '
-                                 'Use third person about speakers. No institutional collapse is established.')
+        task += '\n' + JUDICIAL_TASK[role]
     else:
         data['mandatory_admissions'] = admissions(role_profile)
         # Keep the role and short source constraints next to the generation boundary.

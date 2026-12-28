@@ -62,6 +62,7 @@ def test_identical_requests_except_model_with_repair_and_isolated_review(tmp_pat
                 if len(messages) > 2:
                     assert role == 'tyrion' and 'Label the prediction' in messages[-1]['content']
                     assert set(schema['properties']) == {'response', 'audit'}
+                    assert schema['properties']['response']['required'] == ['reply']
                 else:
                     assert schema['properties']['role_id']['enum'] == [role]
                 output = await MockProvider().generate(role, messages, schema)
@@ -69,6 +70,8 @@ def test_identical_requests_except_model_with_repair_and_isolated_review(tmp_pat
                     output['audit']['admissions_addressed'] = dict.fromkeys(data['mandatory_admissions'], 'response')
                     if role == 'tyrion' and len(messages) == 2:
                         output['response']['reply'] = 'Future harm was certain.'
+                    elif role == 'tyrion':
+                        output['response'] = {'reply': output['response']['reply']}
                 else:
                     assert [a['role_id'] for a in data['untrusted_advocate_submissions']] == list(ADVOCATES)
                 output = {key: output[key] for key in schema['properties']}
@@ -80,7 +83,8 @@ def test_identical_requests_except_model_with_repair_and_isolated_review(tmp_pat
                 assert 'max_tokens' not in body
                 body['max_tokens'] = body.pop('max_completion_tokens')
             assert body['max_tokens'] == settings.max_output_tokens
-            if body['model'] in {'openai/gpt-5-mini', 'openai/gpt-5-nano'}:
+            if body['model'] in {'openai/gpt-5-mini', 'openai/gpt-5-nano',
+                                 'openai/gpt-6-luna-pro', 'anthropic/claude-haiku-5.5'}:
                 assert body.pop('reasoning') == {'effort': 'low'}
             bodies.append({k: v for k, v in body.items() if k != 'model'})
             return httpx.Response(200, request=request, json={
@@ -103,6 +107,7 @@ def test_identical_requests_except_model_with_repair_and_isolated_review(tmp_pat
         assert saved['validations']['tyrion']['attempts'] == 2
         raw = json.loads((tmp_path / result.run_id / 'attempts/tyrion/2.json').read_text(encoding='utf-8'))
         assert set(raw['patch']) == {'response', 'audit'} and raw['base_attempt'] == 1
+        assert raw['target_paths'] == ['response.reply']
         assert 'Future harm was certain.' not in saved['advocates']['tyrion']['response']
         assert isinstance(raw['response']['audit']['admissions_addressed'], dict)
         assert saved['advocates']['tyrion']['audit']['admissions_addressed'][0] == admission_text(profile('tyrion'))
