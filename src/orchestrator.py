@@ -5,12 +5,14 @@ import uuid
 from contextlib import suppress
 from datetime import datetime, timezone
 from pathlib import Path
+from jsonschema import Draft202012Validator
 from openai import APIConnectionError, APITimeoutError, RateLimitError, InternalServerError, AuthenticationError, PermissionDeniedError
 
 from .evidence import ADVOCATES, JUDGES, ROOT, accept_charge_sheet, digest, profile
 from .errors import ModelOutputError, RequestBudgetExceeded
 from .evaluator import evaluate
 from .prompt_builder import build, generation_schema
+from .repair import repair_plan
 from .schemas import Issue, RunResult, Validation
 from .storage import StorageError, judgment_report, save, verify_artifacts, write_text
 from .validators import validate
@@ -103,20 +105,36 @@ async def _execute(settings, provider, case, profiles, directory, started):
         messages = build(role, case, schema, arguments, role_profile=profiles[role])
         audit['prompt_hashes'][role] = digest(messages)
         previous = None
+        reviewed = set()
+        generated = set()
+        malformed = set()
+        scoped = getattr(provider, 'supports_field_repairs', False) is True
         issues = []
         attempts = 0
         for attempt in range(settings.max_repairs + 1):
             semantic_status = 'not_run'
             attempts += 1
             request = list(messages)
+            requested = schema
             if issues:
                 if previous is not None:
                     request.append({'role': 'assistant', 'content': previous if isinstance(previous, str) else json.dumps(previous, ensure_ascii=False)})
-                request.append({'role': 'user', 'content': (ROOT / 'prompts/repair.md').read_text(encoding='utf-8') + '\n' + json.dumps([x.model_dump() for x in issues], ensure_ascii=False)})
+                feedback = [x.model_dump() for x in issues]
+                if scoped and isinstance(previous, dict) and Draft202012Validator(schema).is_valid(previous):
+                    requested, feedback = repair_plan(role, previous, issues, schema, case)
+                request.append({'role': 'user', 'content': (ROOT / 'prompts/repair.md').read_text(encoding='utf-8') + '\n' + json.dumps(feedback, ensure_ascii=False)})
             try:
                 async with semaphore:
                     try:
-                        raw = await asyncio.wait_for(provider.generate(role, request, schema), timeout=settings.timeout)
+                        raw = await asyncio.wait_for(provider.generate(role, request, requested), timeout=settings.timeout)
+                        record = {'request_hash': digest(request)}
+                        if requested is not schema:
+                            if not Draft202012Validator(requested).is_valid(raw):
+                                raise ModelOutputError(raw_output=json.dumps(raw))
+                            record.update(patch=raw, base_attempt=attempt)
+                            raw = {**previous, **raw}
+                            if not Draft202012Validator(schema).is_valid(raw):
+                                raise ModelOutputError(raw_output=json.dumps(raw))
                     except (ModelOutputError, json.JSONDecodeError, ValueError) as exc:
                         previous = getattr(exc, 'raw_output', None)
                         if previous is not None:
@@ -124,10 +142,21 @@ async def _execute(settings, provider, case, profiles, directory, started):
                                  {'response': previous, 'request_hash': digest(request)})
                         issues = [Issue(code='malformed_model_output', message='Return a complete, valid JSON object matching the schema.', path='$')]
                         save(directory / 'attempts' / role / f'{attempt + 1}.validation.json', {'issues': [x.model_dump() for x in issues], 'semantic_status': semantic_status})
+                        if scoped and previous is not None:
+                            key = digest(previous)
+                            if key in malformed:
+                                break
+                            malformed.add(key)
                         continue
-                save(directory / 'attempts' / role / f'{attempt + 1}.json', {'response': raw, 'request_hash': digest(request)})
+                save(directory / 'attempts' / role / f'{attempt + 1}.json', {**record, 'response': raw})
                 output, issues = validate(role, raw, fact_ids, role_profile=profiles[role], generated=True)
+                fingerprint = digest(output.model_dump(mode='json') if output is not None else raw)
+                repeated = fingerprint in reviewed or (scoped and fingerprint in generated)
+                generated.add(fingerprint)
+                if repeated:
+                    issues = [Issue(code='unchanged_repair', message='Previously rejected content repeated; review not repeated.', path='$')]
                 if output is not None and not issues and settings.semantic_review:
+                    reviewed.add(fingerprint)
                     try:
                         async with semaphore:
                             issues = await asyncio.wait_for(evaluate(provider, role, case, profiles[role], output.model_dump(mode='json'), arguments, settings.max_repairs), timeout=settings.timeout)
@@ -144,7 +173,7 @@ async def _execute(settings, provider, case, profiles, directory, started):
                         semantic_status = 'error'
                         issues = [Issue(code='semantic_error', message='Semantic evaluator failed; no semantic approval was obtained', path='$')]
                 save(directory / 'attempts' / role / f'{attempt + 1}.validation.json', {'issues': [x.model_dump() for x in issues], 'semantic_status': semantic_status})
-                if any(issue.code == 'human_review_required' for issue in issues):
+                if repeated or semantic_status == 'error' or any(issue.code == 'human_review_required' for issue in issues):
                     break
                 if not issues:
                     agent_states[role] = 'COMPLETED'

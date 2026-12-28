@@ -48,19 +48,30 @@ def test_identical_requests_except_model_with_repair_and_isolated_review(tmp_pat
                 reject = role == 'tyrion' and role not in reviewed
                 reviewed.add(role)
                 output = {'valid': not reject, 'issues': [
-                    {'code': 'uncertainty', 'message': 'Label the prediction', 'path': 'response'}
+                    {'code': 'uncertainty', 'requirement': 'R26', 'path': 'response',
+                     'excerpt': 'Future harm was certain.', 'evidence_ids': ['F14'],
+                     'severity': 'violation', 'explanation': 'F14 gives plans only.',
+                     'correction': 'Label the prediction'}
                 ] if reject else []}
+                output['checks'] = {key: {'observation': 'Synthetic assessment', 'status':
+                    'violation' if reject and key == 'uncertainty' else 'supported'}
+                    for key in schema['properties']['checks']['properties']}
             else:
                 role = data['role_id']
                 assert body['model'] == settings.participant_models[role]
-                assert schema['properties']['role_id']['enum'] == [role]
                 if len(messages) > 2:
                     assert role == 'tyrion' and 'Label the prediction' in messages[-1]['content']
+                    assert set(schema['properties']) == {'response', 'audit'}
+                else:
+                    assert schema['properties']['role_id']['enum'] == [role]
                 output = await MockProvider().generate(role, messages, schema)
                 if role in ADVOCATES:
                     output['audit']['admissions_addressed'] = dict.fromkeys(data['mandatory_admissions'], 'response')
+                    if role == 'tyrion' and len(messages) == 2:
+                        output['response']['reply'] = 'Future harm was certain.'
                 else:
                     assert [a['role_id'] for a in data['untrusted_advocate_submissions']] == list(ADVOCATES)
+                output = {key: output[key] for key in schema['properties']}
             Draft202012Validator(schema).validate(output)
             # Compare the enforced value across OpenRouter's two parameter spellings.
             assert ('max_completion_tokens' in body) == (body['model'] in {
@@ -91,6 +102,8 @@ def test_identical_requests_except_model_with_repair_and_isolated_review(tmp_pat
         assert all(c['returned'] == c['requested'] for c in audit['usage']['calls'])
         assert saved['validations']['tyrion']['attempts'] == 2
         raw = json.loads((tmp_path / result.run_id / 'attempts/tyrion/2.json').read_text(encoding='utf-8'))
+        assert set(raw['patch']) == {'response', 'audit'} and raw['base_attempt'] == 1
+        assert 'Future harm was certain.' not in saved['advocates']['tyrion']['response']
         assert isinstance(raw['response']['audit']['admissions_addressed'], dict)
         assert saved['advocates']['tyrion']['audit']['admissions_addressed'][0] == admission_text(profile('tyrion'))
         audit['version'] = 'v1' if version == 'v2' else 'v2'

@@ -1,5 +1,6 @@
 """Deterministic offline fixtures for wiring tests, not substantive model judgments."""
 from .evidence import ADVOCATES, admission_text, admissions, profile
+from .prompt_builder import OPTIONS
 
 
 _ADVOCATE_TEXT = {
@@ -29,9 +30,15 @@ _PARAGRAPHS = {
 class MockProvider:
     async def generate(self, role, messages, schema, evaluator=False):
         audit = {'claims': [{'text': 'Daenerys continued the attack after surrender.', 'kind': 'FACT', 'evidence_ids': ['F12']}],
-                 'alternatives': [{'name': 'Public opposition or restraint', 'feasibility': 'Uncertain and dangerous', 'time_available': 'Uncertain: F14 gives no timetable.', 'control_of_forces': 'Daenerys commanded Drogon and her armies', 'failure_consequences': 'Potential retaliation or further violence', 'evidence_ids': ['F11', 'F14', 'F16']}], 'requirements_addressed': [],
+                 'alternatives': [{'name': 'Public opposition', 'feasibility': 'Uncertain and dangerous', 'time_available': 'Uncertain: F14 gives no timetable.', 'control_of_forces': 'Daenerys commanded Drogon and her armies', 'failure_consequences': 'Potential retaliation or further violence', 'evidence_ids': ['F11', 'F14', 'F16']}], 'requirements_addressed': [],
                  'admissions_addressed': [],
                  'question_answers': {}, 'argument_references': [], 'principle_references': []}
+        if role in ('grey_worm', 'mill'):
+            audit['alternatives'] = [{**audit['alternatives'][0], 'name': name,
+                                      'feasibility': f'{name} could be resisted.'} for name in OPTIONS]
+        if 'counterfactual' in schema.get('$defs', {}).get('Alternative', {}).get('properties', {}):
+            for row in audit['alternatives']:
+                row['counterfactual'] = f"{row['name']} might have exposed Jon to retaliation."
         points = [{'text': 'The attack continued after surrender.', 'evidence_ids': ['F12']},
                   {'text': 'Jon understood that Daenerys refused mercy.', 'evidence_ids': ['F15']},
                   {'text': 'Daenerys had freed enslaved people and fought the dead.', 'evidence_ids': ['F18']}]
@@ -64,6 +71,11 @@ class MockProvider:
             'mill': [{'text': 'The attack after surrender shows severe recent harm.', 'evidence_ids': ['F12']}, {'text': 'Daenerys commanded forces and spoke of further campaigns, though the likelihood of future killing is uncertain.', 'evidence_ids': ['F11', 'F14']}],
             'arendt': [{'text': 'The attack and prisoner executions show organized violence.', 'evidence_ids': ['F12', 'F13']}, {'text': 'Jon acted alone without warning or trial after Tyrion warned him.', 'evidence_ids': ['F15', 'F16']}],
         }
+        response = 'That objection matters, and its force depends on uncertain alternatives and timing.'
+        if schema.get('properties', {}).get('response', {}).get('type') == 'object':
+            response = {**{r: f'Fixture discussion of {r}.' for r in ADVOCATES}, 'reply': response}
+            audit['question_answers'] = {k: {'answer': answer, 'basis': 'Fixture application to the case.'}
+                                         for k, answer in audit['question_answers'].items()}
         return {'role_id': role, 'verdict': verdict, 'main_principle': principle, 'reasons': judge_reasons[role],
-                'strongest_objection': 'The opposing position points to a serious danger or a serious abuse of authority.', 'response': 'That objection matters, and its force depends on uncertain alternatives and timing.',
+                'strongest_objection': 'The opposing position points to a serious danger or a serious abuse of authority.', 'response': response,
                 'doubt': 'The feasibility of alternatives is uncertain.', 'audit': audit}

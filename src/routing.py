@@ -9,7 +9,7 @@ DEFAULT_PANEL = (
     'google/gemini-3.1-flash-lite',
     'openai/gpt-4.1-mini',
     'google/gemini-2.5-flash-lite',
-    'openai/gpt-4.1-nano',
+    'openai/gpt-6-luna',
     'openai/gpt-4o-mini',
     'openai/gpt-5-mini',
     'openai/gpt-5-nano',

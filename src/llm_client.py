@@ -18,6 +18,8 @@ def output_limit(model, limit):
 
 
 class OpenRouterProvider:
+    supports_field_repairs = True
+
     def __init__(self, settings):
         self.settings = settings
         self.client = AsyncOpenAI(api_key=settings.api_key, base_url=settings.base_url, max_retries=0,

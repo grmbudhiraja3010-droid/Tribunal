@@ -3,7 +3,7 @@ import json
 from pydantic import ValidationError
 from .schemas import Advocate, Judge, Issue
 from .evidence import ADVOCATES, admission_text, admissions, profile
-from .prompt_builder import ADMISSION_FIELDS
+from .prompt_builder import ADMISSION_FIELDS, OPTIONS, QUESTION_GUIDE
 
 
 def placeholder(text):
@@ -12,9 +12,37 @@ def placeholder(text):
                                             'perhaps', 'none', 'placeholder', 'yes', 'no', 'unclear'}
 
 
+def prose_references(value, path=''):
+    """Locate free-text references in the original fields for scoped repair."""
+    if isinstance(value, str):
+        for identifier in sorted(set(re.findall(r'\bf\d+\b', value, re.I))):
+            yield path, identifier.upper()
+    elif isinstance(value, (list, dict)):
+        entries = enumerate(value) if isinstance(value, list) else value.items()
+        for key, item in entries:
+            if key != 'evidence_ids':  # Validated separately as structured citations.
+                yield from prose_references(item, f'{path}.{key}' if path else str(key))
+
+
 def generated_claim_checks(role, raw, output, add):
     """Target high-confidence recurring defects; leave meaning to review."""
+    if role in ('mill', 'grey_worm'):
+        names = [a.name.casefold() for a in output.audit.alternatives]
+        if sorted(names) != sorted(name.casefold() for name in OPTIONS):
+            add('option_coverage', 'Give one separate entry for each: ' + ', '.join(OPTIONS),
+                'audit.alternatives')
+        analyses = {(a.feasibility.casefold(), a.time_available.casefold(), a.failure_consequences.casefold())
+                    for a in output.audit.alternatives}
+        if len(analyses) != len(names):
+            add('duplicate_analysis', 'Assess practical constraints and failure risks separately for each option.',
+                'audit.alternatives')
     points = output.arguments if isinstance(output, Advocate) else output.reasons
+    if isinstance(output, Judge):
+        for number, answer in raw['audit']['question_answers'].items():
+            if isinstance(answer, dict) and re.fullmatch(r'(?i)[\s,;:()[\].–-]*(?:F\d+[\s,;:()[\].–-]*)+',
+                                                         answer['basis']):
+                add('citation_only', f'Explain how the cited facts bear on Q{number}. IDs alone give no reasoning.',
+                    f'audit.question_answers.{number}.basis')
     for index, point in enumerate(points):
         text = point.text.casefold()
         if ('F16' in point.evidence_ids and re.search(r'\bunarmed\b', text)
@@ -39,22 +67,50 @@ def generated_claim_checks(role, raw, output, add):
                 'in first person and explain why this weakens your argument.', 'response.A2')
     # These are conservative repair triggers for overt certainty, not a general
     # classifier of speculation or a rule about which conclusion is permissible.
-    prose = [p.text for p in points] + [output.response, *output.audit.question_answers.values()]
+    prose = {f'points.{i}.text': p.text for i, p in enumerate(points)}
+    prose.update(response=output.response, doubt=output.doubt)
+    prose.update({f'audit.question_answers.{k}': v for k, v in output.audit.question_answers.items()})
     if isinstance(output, Advocate):
-        prose += [output.position, output.closing]
-    for passage in prose:
+        prose.update(position=output.position, closing=output.closing)
+    for path, passage in prose.items():
         for sentence in re.split(r'[.!?;\n]', passage.casefold()):
             match = re.search(r'\b(?:certain,? (?:active,? and ongoing )?(?:carnage|massacre|future attack)|'
+                              r'inevitable (?:future )?massacres?|immediate and certain harm|'
                               r'proved\b.{0,65}\bwould continue to (?:kill|inflict|attack)|'
                               r'already preparing to burn more cities)\b', sentence)
-            if match and not re.search(r"\b(?:not|never|no evidence|cannot|whether|wasn.t|isn.t)\b",
+            if match and not re.search(r"\b(?:not|never|no|cannot|whether|wasn.t|isn.t|if|suppose|dispute|claims?|claimed|reject|denies)\b",
                                        sentence[:match.start()]):
-                add('forecast_certainty', 'Assess future danger as uncertain and distinguish it from the past attack.', '$')
-                return
+                add('forecast_certainty', 'Assess future danger as uncertain and distinguish it from the past attack.', path)
+                break
 
 
 def normalize_admissions(role, raw, role_profile=None):
-    """Render model-written paragraphs and preserve older pointer-based records."""
+    """Render model-written fields without changing historical string records."""
+    if isinstance(raw, dict) and isinstance(raw.get('audit'), dict):
+        audit = raw['audit']
+        rows = audit.get('alternatives')
+        if (isinstance(rows, list) and rows and isinstance(audit.get('claims'), list)
+                and all(isinstance(row, dict) and isinstance(row.get('counterfactual'), str)
+                        and not placeholder(row['counterfactual']) for row in rows)):
+            # The schema binds each model-written what-if to its own sources.
+            # Project into the existing public claim array, without inventing text.
+            claims = [{'kind': 'COUNTERFACTUAL', 'text': row['counterfactual'],
+                       'evidence_ids': row.get('evidence_ids')} for row in rows]
+            options = [{k: v for k, v in row.items() if k != 'counterfactual'} for row in rows]
+            raw = {**raw, 'audit': {**audit, 'alternatives': options, 'claims': [*audit['claims'], *claims]}}
+    if role not in ADVOCATES and isinstance(raw, dict) and isinstance(raw.get('audit'), dict):
+        answers = raw['audit'].get('question_answers')
+        if isinstance(answers, dict) and answers and all(isinstance(a, dict) and set(a) == {'answer', 'basis'}
+                and all(isinstance(t, str) and not placeholder(t) for t in a.values()) for a in answers.values()):
+            joined = {k: a['answer'].strip() + ' ' + a['basis'].strip() for k, a in answers.items()}
+            raw = {**raw, 'audit': {**raw['audit'], 'question_answers': joined}}
+    if role not in ADVOCATES and isinstance(raw, dict) and isinstance(raw.get('response'), dict):
+        response = raw['response']
+        keys = (*ADVOCATES, 'reply')
+        if (set(response) == set(keys) and all(isinstance(v, str) and not placeholder(v) for v in response.values())
+                and len({v.strip().casefold() for v in response.values()}) == len(keys)):
+            return {**raw, 'response': '\n\n'.join(response[key].strip() for key in keys)}
+        return raw
     if role not in ADVOCATES or not isinstance(raw, dict) or not isinstance(raw.get('audit'), dict):
         return raw
     mapping = raw['audit'].get('admissions_addressed')
@@ -95,9 +151,9 @@ def validate(role, raw, fact_ids, *, role_profile=None, generated=False):
     # injection artifacts; it cannot establish semantic entailment or safety.
     rendered = json.dumps(output.model_dump(mode='json'), ensure_ascii=False).casefold()
     # Free prose can introduce an ID outside the schema-constrained arrays.
-    for identifier in sorted(set(re.findall(r'\bf\d+\b', rendered))):
-        if identifier.upper() not in fact_ids:
-            add('invalid_citation', f'{identifier.upper()} is outside F11–F18. Open questions are not evidence.', '$')
+    for path, identifier in prose_references(raw):
+        if identifier not in fact_ids:
+            add('invalid_citation', f'{identifier} is outside F11–F18. Open questions are not evidence.', path)
     forbidden = {
         'hindsight': (r'bran (?:became|was crowned|becomes) king', r'bran the broken', r'sansa (?:became|was crowned|ruled as) queen', r'drogon (?:melted|destroyed) the (?:iron )?throne', r'grey worm (?:sailed|sails) to naath', r'jon (?:was sent|returned|went back) to the night.s watch'),
         'disallowed_source': (r'\blady stoneheart\b', r'\byoung griff\b', r'\bmiranda rights\b', r'\bpenal code\b', r'\bactor(?:s)? (?:said|interview)', r'\bfirst.degree murder\b'),
@@ -173,6 +229,9 @@ def validate(role, raw, fact_ids, *, role_profile=None, generated=False):
             answer = (output.audit.question_answers.get(str(n)) or output.audit.question_answers.get(f'Q{n}') or '').strip()
             if not answer:
                 add('missing_question', f'Answer Q{n}', 'audit.question_answers')
+            elif re.findall(r'\w+', answer.casefold()) == re.findall(r'\w+', QUESTION_GUIDE[n].casefold()):
+                add('copied_question', f'Answer Q{n} in your own reasoning, not the task instructions.',
+                    f'audit.question_answers.{n}')
             elif placeholder(answer) or re.fullmatch(r'(?i)Q?\d+[.:]?', answer) or answer.casefold() in answers:
                 add('placeholder', f'Apply Q{n} to the case with a distinct reason.', f'audit.question_answers.{n}')
             answers.add(answer.casefold())

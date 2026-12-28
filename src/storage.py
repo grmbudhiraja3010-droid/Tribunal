@@ -114,6 +114,12 @@ def verify_artifacts(directory, data):
                     raise ValueError("Missing recorded attempt")
             elif "response" not in raw or not isinstance(raw["request_hash"], str):
                 raise ValueError("Malformed attempt")
+            elif "patch" in raw:
+                if n == 1 or raw.get("base_attempt") != n - 1 or not isinstance(raw["patch"], dict):
+                    raise ValueError("Invalid repair reference")
+                prior = read_json(folder / f"{n - 1}.json")["response"]
+                if not isinstance(prior, dict) or {**prior, **raw["patch"]} != raw["response"]:
+                    raise ValueError("Repair reconstruction mismatch")
             if n < record["attempts"] and not validation["issues"]:
                 raise ValueError("Unexpected retry after success")
             if n == 1 and raw is not None and raw["request_hash"] != audit["prompt_hashes"][role]:

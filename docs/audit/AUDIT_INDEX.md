@@ -1,6 +1,6 @@
 # Engineering audit index
 
-**Reader:** course reviewer or incoming maintainer · **Current through:** Iteration 07 Phase 1, 28 December 2026. Start with the [project purpose and demonstration](../../README.md), [current compliance](../COURSE_COMPLIANCE.md) and [open findings](../verification/TRACEABILITY.md). Historical statuses refer to the checks available when written.
+**Reader:** course reviewer or incoming maintainer · **Current through:** Iteration 08 Phase 1B, 28 December 2026. Start with the [project purpose and demonstration](../../README.md), [current compliance](../COURSE_COMPLIANCE.md) and [open findings](../verification/TRACEABILITY.md). Historical statuses refer to the checks available when written.
 
 ## Revisions after the Iteration 03 snapshot
 
@@ -10,7 +10,8 @@
 | `820c329` → `2ce75fe` | [Iteration 04](../iterations/04-live-api-verification.md) two small live structured-output checks passed. |
 | `62f360a` → `a1202b5` → `6f8434f` | [Iteration 05](../iterations/05-live-tribunal.md) plan, budget controls and first live failure. No judge calls. |
 | `6f8434f` → `b5fdb0f` → `6890151` | Owner's [Iteration 06 plan](../iterations/06-agent-reliability.md), dual-version implementation, routing and [offline evidence](../iterations/06-agent-reliability.md#reproducible-checks). |
-| `17d0717` | Committed [Iteration 07 intent and plan](../iterations/07-live-functional-completion.md). [Specification](../../SPECIFICATION.md) and [context](../../AGENTS.md) → [execution and decisions](../iterations/07-live-functional-completion.md#execution-and-corrective-work) → [live verification](../verification/ITERATION_07_LIVE_VERIFICATION.md) → [handoff](../SESSION_HANDOFF.md). Phase 1 PARTIAL; changes after the plan remain uncommitted. |
+| `17d0717` → `7704274` | [Iteration 07 intent and plan](../iterations/07-live-functional-completion.md), [execution and decisions](../iterations/07-live-functional-completion.md#execution-and-corrective-work) and [live verification](../verification/ITERATION_07_LIVE_VERIFICATION.md). Phase 1 PARTIAL. |
+| `f18175a` | [Iteration 08 intent and committed plan](../iterations/08-live-reliability-completion.md), [specification](../../SPECIFICATION.md), [context](../../AGENTS.md), [execution](../iterations/08-live-reliability-completion.md#sources-and-verification-sequence), [verification and freezes](../verification/ITERATION_08_VERIFICATION.md), [handoff](../SESSION_HANDOFF.md). Phase 1B PARTIAL; implementation and verification remain local changes. |
 
 The original ledger and workflow table below describe the earlier review. No verified public or deployment URLs yet.
 

@@ -2,7 +2,9 @@
 
 Help the student assess TRB-JS-001 through four independent advocates and three independent judges. Never vote, merge rulings, predetermine a live outcome or decide for the student. OpenCode is the primary agent going forward. Credit the earlier implementation to Codex and Antigravity; preserve historical reports and their uncertainties.
 
-**Owner update, 28 December 2026:** one repository, one deployed app, two versions. V1 assigns the same LLM to seven participants; V2 assigns seven distinct LLMs. Only routing changes. Preserve identical case, prompts, checks, optional reviewer, repair limits and workflow. Final due **29 December 2026, 23:55**. Consult private Sessions 1–9 and notes as guidance; [Iteration 06](docs/iterations/06-agent-reliability.md) records sources and verification. Keep slides out of Git.
+**Owner update, 28 December 2026:** one repository, one deployed app, two versions. V1 assigns the same LLM to seven participants; V2 assigns seven distinct LLMs. Only routing changes. Preserve identical case, prompts, checks, optional reviewer, repair limits and workflow. Final due **29 December 2026, 23:55 IST**. Consult private Sessions 1–9 and notes as guidance; [Iteration 06](docs/iterations/06-agent-reliability.md) records sources and verification. Keep slides out of Git.
+
+**[Iteration 08](docs/verification/ITERATION_08_VERIFICATION.md) · PARTIAL.** V2 now assigns `openai/gpt-6-luna` to Grey Worm. Both V2 starts preserved two judgments; Arendt remains unresolved. V1 completed with evidence defects. Phase 1B is closed. No further paid activity under this iteration. Preserve private diagnostics and inspect the final offline changes before planning another run.
 
 ## Before each development-agent run
 
@@ -16,6 +18,7 @@ Help the student assess TRB-JS-001 through four independent advocates and three 
 - Accept only the canonical sheet and original F11–F18. Verify all seven complete assigned profiles before calls. Advocates share only the accepted record and common instructions, each with its own profile. All four must validate before any judge receives the same ordered submissions. No peer submissions between advocates or rulings between judges, including repairs and reviews.
 - Use decision-time evidence. Separate facts, inferences, predictions, counterfactuals, norms and profile concessions. Exclude hindsight, outside sources and modern criminal law. Check each alternative's feasibility, time, military control and failure cost. IDs, copied markers, nonempty answers and evaluator approval cannot prove support. Unknown or `not_run` review is unverified.
 - Limit each role to two content repairs; evaluator corrections are separately bounded. Respect shared request, timeout, concurrency and token limits. Mark failed roles explicitly; keep only validated peers on partial failure. No default or mock substitution.
+- Model-written paragraphs and question answers render into existing public fields. Keep the five separate analyses for Grey Worm and Mill. A scoped repair must preserve untouched fields and be checked again as a complete candidate. Treat ambiguous or unanchored reviewer objections as human referrals. Never use check counts as proof of substantive support.
 
 **Result integrity:** a new execution replaces the active view; saved and uploaded results need explicit inspection and remain unverified. Use `src/result_integrity.py` for role eligibility and `src/storage.py` for atomic writes and full bundle checks. A manifest alone cannot establish success. Preserve private attempts; never replay generation for storage recovery. Retain the [P4–P6 regressions](docs/verification/ITERATION_03_VERIFICATION.md).
 

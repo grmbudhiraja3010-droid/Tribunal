@@ -8,6 +8,37 @@ ADVOCATES = ('jon_snow', 'tyrion', 'daenerys', 'grey_worm')
 JUDGES = ('kant', 'mill', 'arendt')
 ROLES = ADVOCATES + JUDGES
 
+# Interpretive boundaries only. Exact text and eligibility come from the
+# validated private registry; no annotation is an independent premise.
+_BOUNDARIES = {
+    'F11': ('Daenerys', 'command', 'claimed throne; commanded Drogon, Unsullied and Dothraki',
+            'universal obedience, lawful title, Jon commanding those forces, no institutions'),
+    'F12': ('Daenerys', 'attack', 'continued after surrender; many soldiers and civilians killed',
+            'exact toll, intentions or certainty of recurrence'),
+    'F13': ('Jon / Grey Worm', 'witness / execution', 'Jon saw destruction and Grey Worm execute surrendered soldiers under her authority',
+            'exact private orders or rejection of every dissenter'),
+    'F14': ('Daenerys', 'speech', 'announced plans to free other lands in the same way',
+            'timetable, specific future victims, promised massacres, Jon understanding the speech'),
+    'F15': ('Tyrion / Jon', 'warning / plea', 'warning, request for mercy and refusal as Jon understood it',
+            'certain danger, verbatim refusal or failure of all dialogue'),
+    'F16': ('Jon / Daenerys', 'encounter', 'alone; no attack on Jon, trial or warning',
+            'weapon status, legal authority, absence of alternatives or institutional collapse'),
+    'F17': ('Jon', 'relationships and claim', 'love, oath, competing claim repeatedly disavowed',
+            'actual motive, certain gain or future unrest'),
+    'F18': ('Daenerys', 'earlier conduct', 'liberation, fight against the dead and losses',
+            'excuse for later violence, proof of motive or personal admissions by others'),
+}
+
+
+def evidence_map(case):
+    """Join source records to scope notes without modifying the case snapshot."""
+    return {fact['evidence_id']: {
+        'text': fact['original_text'], 'eligible': fact['temporal_scope'] == 'at_or_before_decision'
+        and fact['admissibility'] == 'admissible',
+        **dict(zip(('actor', 'action', 'supports', 'does_not_establish'),
+                   _BOUNDARIES[fact['evidence_id']], strict=True))}
+        for fact in case.get('facts', [])}
+
 
 def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode('utf-8')).hexdigest()

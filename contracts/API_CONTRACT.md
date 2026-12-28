@@ -10,6 +10,12 @@ The live client checks JSON against the requested schema before normalization. F
 
 The same model adapter applies in both versions. GPT-4.1 Nano and GPT-5 Mini/Nano use `max_completion_tokens`; other configured routes use `max_tokens` with the same value. The Gemini 3.5 Flash reviewer and GPT-5 Mini/Nano use low reasoning effort to leave output space. This can affect reasoning quality. Usage includes per-call elapsed seconds for returned responses and reported reasoning tokens when available, included in completion usage. Unknown costs retain their reservation. No phase-wide limit is implicit in the app: the [Iteration 07 ledger](../docs/verification/ITERATION_07_LIVE_VERIFICATION.md) was a separate private verification control.
 
+### Iteration 08 · provider format and repairs
+
+The public schemas remain unchanged. Judge generation uses a `response` object with one assessment per advocate ID plus `reply`, and each numeric `question_answers` value has `answer` and `basis`. The application joins these model-written strings in order. Grey Worm and Mill each supply five separate named alternatives; others select one. After the live runs a required `counterfactual` text per option was added to the provider format. It is projected into public `audit.claims` with the row's citations. Legacy public strings and earlier live attempts remain readable.
+
+The live reviewer supplies four checks, specific findings and `valid`. Each finding carries a requirement, excerpt, evidence IDs, severity, explanation and correction. The application keeps the public `Issue` shape by serializing the full finding into `message`. Unanchored or ambiguous findings require human review. Local repairs request an allowlist of top-level fields plus the linked audit, store `base_attempt`, `patch` and reconstructed `response`, and recheck the whole object. Repeated rejected live content stops. Full responses are still needed for malformed or global defects. See [Phase 1B verification](../docs/verification/ITERATION_08_VERIFICATION.md).
+
 ## Common interface
 
 The backend is a Python library and command-line program, not an HTTP service. Run `python main.py --mode mock` for an offline execution or `--mode live` for OpenRouter. `--semantic-review` enables optional independent model review. A run writes `runs/<run_id>/result.json` and individual audit artifacts. The path is printed on completion.

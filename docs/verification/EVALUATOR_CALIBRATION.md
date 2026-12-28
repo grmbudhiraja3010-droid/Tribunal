@@ -17,3 +17,16 @@ Record role, condition, evidence, reader label, reviewer finding and reason for 
 Offline [semantic regressions](../../tests/unit/test_semantic_and_retry_regressions.py) exercise scripted feedback and [routing tests](../../tests/unit/test_dual_version.py) exercise referral and repair. No independent labels or paid calibration were obtained in Iteration 06.
 
 **Iteration 07:** [Synthetic pairs](../../tests/unit/test_live_functional.py) exercise admission substance, metadata-only coverage, citation support, predictions, pivotal uncertainty, hindsight, alternatives and framework fidelity. Additional tests cover opposing moral conclusions, negation, force attribution and missing prisoner admissions. The scripted reviewer checks delivery and handling only. [Live observations](ITERATION_07_LIVE_VERIFICATION.md) include a referral, correct detections, missed defects and a possible overstatement by the reviewer. There is no independent ground truth or measured accuracy rate.
+
+## Iteration 08 · limited live calibration
+
+The unit of observation is a whole candidate. The labels are engineering judgments. No independent reader labelled the sample. All six review calls used `google/gemini-3.5-flash` at low effort, costing $0.0858015 together. Two other diagnostic calls generated Grey Worm candidates. [Receipts and scope](ITERATION_08_VERIFICATION.md#diagnostics-and-calibration).
+
+| Condition | Known defective candidates detected / missed | Provisional positive accepted / rejected | Ambiguous / invalid |
+|---|---|---|---|
+| Structured findings, before explicit checks | 0 / 3 (historical V1 Kant, Mill, Arendt) | 1 / 0 (replacement Grey Worm) | 0 / 0 |
+| Four explicit observations and findings | 1 / 0 (same Arendt) | 1 / 0 (same Grey Worm) | 0 / 0 |
+
+The second review found unsupported institutional collapse but still missed the soldier omission, universal silencing and grouped option. The other two defective judgments were not retested. The provisional positive was accepted twice; this cannot establish all passages as correct. No population estimate or paired accuracy improvement follows.
+
+During normal execution the reviewer identified an alternative omission and institutional misattribution. It missed overt certainty in V1 and made an unsupported assertion about whether Q40–44 are rendered during the last V2 review. That referral stands: Arendt still supplied citation-only bases and incomplete responsibility analysis. Reviewers should independently check admissions and unstated assumptions even when all four observations are positive. The final clarification about rendering and counterfactual reasoning has offline coverage only.

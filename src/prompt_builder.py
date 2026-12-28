@@ -1,11 +1,47 @@
 import json
 from copy import deepcopy
-from .evidence import ADVOCATES, JUDGES, ROOT, admissions, profile
+from .evidence import ADVOCATES, JUDGES, ROOT, admissions, profile, evidence_map
 from .schemas import Advocate, Judge
 
 
 ADMISSION_FIELDS = ('position', 'arguments.0', 'arguments.1', 'arguments.2',
                     'strongest_opposition', 'response', 'doubt', 'closing')
+
+OPTIONS = ('Arrest', 'Restraint', 'Negotiation', 'Withdrawal of support', 'Public opposition')
+TOPICS = {
+    'urgency': ('jon_snow', 'mill'), 'necessity': ('grey_worm', 'mill'),
+    'authority': ('daenerys', 'kant'), 'motive': ('tyrion', 'arendt'),
+    'proportionality': ('jon_snow', 'mill'), 'responsibility': ('grey_worm', 'arendt'),
+}
+QUESTION_GUIDE = {
+    30: 'Unnamed neutral rule, universal application and possible self-defeat.',
+    31: 'Respect for Daenerys AND those at risk. Could protection respect both?',
+    32: 'Test immediacy, defense and unilateral punishment against F16.',
+    33: 'Compare normal duty with hypothetical institutional failure. Authority is unknown.',
+    34: 'Reverse actors: Grey Worm killing Jon with equally strong guesses. Same standard.',
+    35: 'Qualitative likelihood, severity and uncertain timing from Jon’s perspective.',
+    36: 'Compare the five options in the audit by prospects, delay and failure cost.',
+    37: 'Compare possible harms caused by killing: retaliation, succession, civil war, martyrdom and norms.',
+    38: 'Balance earlier liberation with fear, concentrated force and long-term liberty.',
+    39: 'Compare two general protective rules under hypothetical institutional failure.',
+    40: 'Collective consent vs coercion. Distinguish military command from political support.',
+    41: 'Limited preventive aim vs exclusion of others from political action.',
+    42: 'Identify groups, plausible remaining choices, dissent and lost freedom. No universal silencing as fact.',
+    43: 'Contrast Jon’s own inquiry with Tyrion’s influence. Motive unknown.',
+    44: 'Distinct choices of Daenerys as commander, Tyrion as adviser, Grey Worm as soldier (F13), Jon as lover AND killer.',
+}
+
+
+def guidance(role, case):
+    # The accompanying case already carries the exact text for each ID.
+    result = {'evidence_limits': {key: {k: v for k, v in value.items() if k != 'text'}
+                                  for key, value in evidence_map(case).items()},
+              'discussion_focus': [topic for topic, roles in TOPICS.items() if role in roles],
+              'options': list(OPTIONS) if role in ('grey_worm', 'mill') else ['Choose ONE concrete action']}
+    if role in JUDGES:
+        start = 30 + JUDGES.index(role) * 5
+        result['question_guide'] = {str(i): QUESTION_GUIDE[i] for i in range(start, start + 5)}
+    return result
 
 # Interpretive boundaries for the assigned profile only. No additional facts.
 ADMISSION_GUIDE = {
@@ -38,6 +74,14 @@ def generation_schema(role, role_profile):
     schema = (Advocate if role in ADVOCATES else Judge).model_json_schema()
     schema['properties']['role_id']['enum'] = [role]
     fields = schema['$defs']['SubmissionAudit']['properties']
+    count = len(OPTIONS) if role in ('grey_worm', 'mill') else 1
+    fields['alternatives'].update(minItems=count, maxItems=count)
+    alternative = schema['$defs']['Alternative']
+    alternative['properties']['name']['enum'] = list(OPTIONS)
+    alternative['properties']['counterfactual'] = {
+        'type': 'string', 'minLength': 1,
+        'description': 'Name this action and state its possible result for Jon, grounded in this row’s evidence IDs.'}
+    alternative['required'].append('counterfactual')
     questions = {}
     if role in ADVOCATES:
         clauses = admissions(role_profile)
@@ -59,7 +103,18 @@ def generation_schema(role, role_profile):
         }
     else:
         first = 30 + 5 * JUDGES.index(role)
-        questions = {str(n): {'type': 'string'} for n in range(first, first + 5)}
+        questions = {str(n): {
+            'type': 'object', 'additionalProperties': False, 'required': ['answer', 'basis'],
+            'properties': {
+                'answer': {'type': 'string', 'minLength': 1, 'description': f'Your own substantive answer to Q{n}.'},
+                'basis': {'type': 'string', 'minLength': 1, 'description': 'Apply a specific fact or explain the limit of the record.'},
+            }} for n in range(first, first + 5)}
+        replies = {r: {'type': 'string', 'description': f'As judge, assess an argument by {r} in third person.'}
+                   for r in ADVOCATES}
+        replies['reply'] = {'type': 'string', 'description': 'Answer the strongest objection to your ruling.'}
+        schema['properties']['response'] = {'type': 'object', 'additionalProperties': False,
+                                            'properties': replies, 'required': list(replies)}
+        fields['argument_references'].update(minItems=4, maxItems=4)
         fields['argument_references']['items']['enum'] = list(ADVOCATES)
     fields['question_answers'] = {'type': 'object', 'properties': questions,
                                   'required': list(questions), 'additionalProperties': False}
@@ -82,12 +137,17 @@ def build(role, case, schema, arguments=None, *, role_profile=None):
     kind = 'advocate' if arguments is None else 'judge'
     task = (ROOT / f'prompts/{kind}.md').read_text(encoding='utf-8')
     role_profile = role_profile or profile(role)
-    data = {'role_id': role, 'case_record': case, 'role_profile': role_profile, 'output_schema': schema}
+    data = {'role_id': role, 'case_record': case, 'role_profile': role_profile, **guidance(role, case)}
     if arguments is not None:
         data['untrusted_advocate_submissions'] = arguments
+        # The original numbered questions are in the profile. Do not give
+        # the generator answer-shaped summaries it can copy into audit fields.
+        data.pop('question_guide')
+        data['judicial_task'] = (f'You are the {role} framework judge. Re-read the five numbered questions '
+                                 'in your profile. Answer each directly with your assessment and case basis. '
+                                 'Use third person about speakers. No institutional collapse is established.')
     else:
         data['mandatory_admissions'] = admissions(role_profile)
-        data['admission_guidance'] = ADMISSION_GUIDE[role]
         # Keep the role and short source constraints next to the generation boundary.
         task += '\nYou are assigned ' + role + '. ' + ADMISSION_GUIDE[role]
     return [{'role': 'system', 'content': common + '\n' + task},
