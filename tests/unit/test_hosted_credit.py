@@ -13,7 +13,8 @@ from src.hosted_credit import require_credits
 from src.llm_client import OpenRouterProvider
 
 
-CREDITS_HIDDEN = {'code': 403, 'message': 'Only management keys can perform this operation'}
+CREDITS_HIDDEN = {'code': 403, 'message': 'Only management keys can fetch credits for an account'}
+CREDITS_HIDDEN_ALT = {'code': 403, 'message': 'Only management keys can perform this operation'}
 
 
 @pytest.mark.parametrize('key,account,status,error', [
@@ -63,6 +64,7 @@ def test_shared_credit_checks(key, account, status, error):
     assert len(seen) <= 2
 
 
+@pytest.mark.parametrize('hidden_error', [CREDITS_HIDDEN, CREDITS_HIDDEN_ALT])
 @pytest.mark.parametrize('changes,allowed', [
     ({}, True),
     ({'limit_remaining': .499}, False),
@@ -73,7 +75,7 @@ def test_shared_credit_checks(key, account, status, error):
     ({'budgets': [{'remaining_usd': .49}]}, False),
     ({'effective_budget': {'remaining_usd': 0}}, False),
 ])
-def test_restricted_inference_key_requires_full_verified_reservation(changes, allowed):
+def test_restricted_inference_key_requires_full_verified_reservation(changes, allowed, hidden_error):
     settings = Settings(mode='live', api_key='student-test-key', model='test/shared')
     seen = []
 
@@ -82,7 +84,7 @@ def test_restricted_inference_key_requires_full_verified_reservation(changes, al
         if request.url.path == '/api/v1/key':
             return httpx.Response(200, json={'data': {'limit': 5, 'limit_remaining': 1.841139585,
                                                       'limit_reset': None, **changes}})
-        return httpx.Response(403, json={'error': CREDITS_HIDDEN})
+        return httpx.Response(403, json={'error': hidden_error})
 
     transport = httpx.MockTransport(respond)
     if allowed:
@@ -96,12 +98,14 @@ def test_restricted_inference_key_requires_full_verified_reservation(changes, al
 
 @pytest.mark.parametrize('status,body,headers', [
     (403, b'not a JSON response', {}),
-    (403, b'{"error":{"message":"Only management keys can perform this operation"}}', {}),
+    (403, b'{"error":{"message":"Only management keys can fetch credits for an account"}}', {}),
+    (403, b'{"error":{"code":403,"message":"Only management keys can fetch credits for an account",'
+          b'"metadata":{"limit_source":"openrouter_guardrail_budget"}}}', {}),
+    (403, b'{"error":{"code":403,"message":"Only management keys can fetch credits for an account"}}',
+     {'Retry-After': '2'}),
+    (402, b'{"error":{"code":403,"message":"Only management keys can fetch credits for an account"}}', {}),
     (403, b'{"error":{"code":403,"message":"Only management keys can perform this operation",'
           b'"metadata":{"limit_source":"openrouter_guardrail_budget"}}}', {}),
-    (403, b'{"error":{"code":403,"message":"Only management keys can perform this operation"}}',
-     {'Retry-After': '2'}),
-    (402, b'{"error":{"code":403,"message":"Only management keys can perform this operation"}}', {}),
     (200, b'{"data":null}', {}),
     (200, b'{"data":{"total_credits":5,"total_usage":3},"error":{"code":402}}', {}),
 ])

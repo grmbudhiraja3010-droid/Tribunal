@@ -19,6 +19,12 @@ class _AccountCreditsNotVisible(PermissionError):
     """The inference key cannot inspect the account balance."""
 
 
+_CREDIT_VISIBILITY_MESSAGES = (
+    'Only management keys can fetch credits for an account',
+    'Only management keys can perform this operation',
+)
+
+
 def _is_credit_visibility_denial(response):
     # Match the documented /credits permission error, not every 403:
     # a provider budget hold can also return 403 with spending metadata.
@@ -27,7 +33,7 @@ def _is_credit_visibility_denial(response):
         error = body['error']
         return ('data' not in body
                 and type(error['code']) is int and error['code'] == 403
-                and error['message'] == 'Only management keys can perform this operation'
+                and error['message'] in _CREDIT_VISIBILITY_MESSAGES
                 and error.get('metadata') in (None, {})
                 and body.get('openrouter_metadata') in (None, {})
                 and 'Retry-After' not in response.headers)
