@@ -69,3 +69,12 @@ No deployment by the agent.
 No credential exposure.
 No unauthorized publication of course materials.
 No modification of historical judgments.
+
+## Detailed user guidance
+
+Expand the existing How to Use section with
+tab-by-tab instructions covering every important
+control, expected output, navigation step,
+execution mode and failure recovery.
+
+Update both the in-app guide and README.
