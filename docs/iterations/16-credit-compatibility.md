@@ -1,0 +1,1 @@
+# Iteration 16 - Support restricted instructor-issued OpenRouter keys by handling account-credit permission denial while preserving verified per-key spending limits, instructor authorization and execution safeguards.
