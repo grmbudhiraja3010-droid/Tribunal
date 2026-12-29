@@ -1,7 +1,10 @@
 # Tribunal handoff · 29 December 2026
 
-**Current · [Iteration 12](verification/ITERATION_12_VERIFICATION.md) · PARTIAL.**
-Plan `33c8467` was public on `main`; subsequent changes are local. The [Render runbook](DEPLOYMENT.md) uses the locally prepared private `runs/tribunal-assets.json` and no provider key. Obtain rights and approval before upload. Verify the final public revision, deployed browser workflow and instructor access. Preserve `runs/iteration12-33c8467/` privately: freeze, receipts, three bundles, eight reports and `snapshots/` with two complete panels, one partial and a copy of the historical failed result for inspection. Do not send raw bundles. USD 0.439755880 reconciled. No further spending. D3 needs human review; D6 awaits delivery. Stop for owner review.
+**Current · [Iteration 13](iterations/13-submission-readiness.md) · owner delivery pending.**
+Public `main` at the start: plan `56d4d06`, following Iteration 12 implementation `5d6b51b`. Use the [submission checklist](iterations/13-submission-readiness.md#owner-submission-checklist) and [Render runbook](DEPLOYMENT.md). The prepared private asset bundle is `runs/tribunal-assets.json`. If approved for instructor review, send `v1-run2.json` (complete V1), `v2-run1.json` (complete V2) and optionally `v1-run1.json` (partial) from `runs/iteration12-33c8467/snapshots/` privately. Upload through **Review previous results**. The app validates shape and labels origin unverified. Check deployed access independently; D3 needs human review and D6 awaits delivery. No OpenRouter key on Render Free.
+
+**Previous · [Iteration 12](verification/ITERATION_12_VERIFICATION.md) · PARTIAL.**
+Plan `33c8467`; work committed as `5d6b51b`. Preserve `runs/iteration12-33c8467/` privately: freeze, receipts, three bundles, eight reports and four snapshots (including a copy of the historical failed result). USD 0.439755880 reconciled. Paid activity remains closed.
 
 **Previous · [Iteration 11](iterations/11-final-release.md) · PARTIAL.**
 Owner plan and clean baseline `ba07f5a`. The working tree has offline-only evidence and reviewer prompt changes, clearer first-visit actions, and synthetic README screenshots. The two earlier live panels still have substantive defects. D3 remains partial; D6 awaits authorization, rights, provisioning and remote verification. See the [institutional-host procedure](DEPLOYMENT.md) and [course comparison requirements](COURSE_COMPLIANCE.md#versions-and-comparison). Stop for owner review; paid activity remains closed.

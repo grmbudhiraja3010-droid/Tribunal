@@ -1,6 +1,6 @@
 # Requirements traceability · 29 December 2026
 
-**Current:** [Iteration 12 acceptance](ITERATION_12_VERIFICATION.md) compares both versions with [Iteration 10](ITERATION_10_VERIFICATION.md). See the [R01–R44 review](ITERATION_12_VERIFICATION.md#requirement-review) for live evidence and unresolved substantive issues.
+**Current:** [Iteration 13 submission checks](../iterations/13-submission-readiness.md#execution-and-verification) cover authorized inspection and Linux startup. [Iteration 12 acceptance](ITERATION_12_VERIFICATION.md) compares both versions with [Iteration 10](ITERATION_10_VERIFICATION.md). See [R01–R44](ITERATION_12_VERIFICATION.md#requirement-review) for live evidence and unresolved substantive issues.
 
 Map the [specification](../../SPECIFICATION.md) to observed behavior. PASS is scoped to the stated check. PARTIAL indicates incomplete coverage, FAIL a demonstrated defect, UNVERIFIED missing evidence. P1–P8 and historical R ratings come from the [initial audit](../audit/OPENCODE_INITIAL_AUDIT.md). [Iteration 03 verification](ITERATION_03_VERIFICATION.md) updates D5/E9/E10/E12 in the tested Windows environment. E13 remains UNVERIFIED. [Course status](../COURSE_COMPLIANCE.md) covers deadlines and D1–D6. [Iteration 10](ITERATION_10_VERIFICATION.md) records the matched freeze, browser checks and release limits.
 
@@ -14,7 +14,7 @@ Map the [specification](../../SPECIFICATION.md) to observed behavior. PASS is sc
 | PROF-04 | PARTIAL | D3, P2; judge schema and question checks | R06–R10 and framework-specific reasoning |
 | PROF-05 | PASS (local) | D4; three live judgments in each completed version, separate exports in AppTest | Hosted layout |
 | PROF-06 | PASS (offline) | D5, P4–P6; retained upload across all pages, failed download payload, partial peers, Windows failure and reopen tests | Repeat on authorized deployed build |
-| PROF-07 | PARTIAL | D6; public GitHub API confirmed plan `33c8467` | Obtain permissions; verify delivered revision and instructor access to deployed app |
+| PROF-07 | PARTIAL | D6; public GitHub API confirmed plan `56d4d06`; Linux launch and health passed locally | Obtain permissions; verify delivered revision and instructor access to deployed app |
 | PROF-08 | PARTIAL | Local log and tracked files in [index](../audit/AUDIT_INDEX.md) | Confirm delivered revision, reviewer access and first build evidence |
 | PROF-09 | PARTIAL | Seven-stage index; early records retrospective | Preserve missing early provenance explicitly |
 | PROF-10 | PARTIAL | [Earlier design review](../qa/DESIGN_SPEC_AND_USABILITY_REPORT.md); P3 and [Iteration 11 Chrome and AppTest checks](../iterations/11-final-release.md#usability-and-release) | Independent novice use and remote hosting remain unverified |
@@ -49,7 +49,7 @@ Use the [44 individual acceptance rows](SEMANTIC_RUBRIC.md) with the [original 4
 | ENG-19 | PASS (offline) | P8: 28 empty/swapped/truncated/edited checks across seven roles blocked before calls | Trust in privately distributed original remains necessary |
 | ENG-20 | PASS (offline) | E9/P4; `test_result_integrity.py` exercises explicit inspection, navigation, rerenders and downloads | Session state ends with the Streamlit session |
 | ENG-21 | PASS (offline) | E10/P5; strict import mutations, failed-judge citation, count and export checks, valid partial result | Files remain unauthenticated; substantive review separate |
-| ENG-22 | PARTIAL | P7, [private setup](../architecture/ASSET_DISTRIBUTION.md); [mount and dependency checks](../../tests/unit/test_hosted.py), Linux filesystem rehearsal, Windows startup | Full Linux hosting, independent distribution and rights unverified |
+| ENG-22 | PARTIAL | P7, [private setup](../architecture/ASSET_DISTRIBUTION.md); [mount tests](../../tests/unit/test_hosted.py), fresh Linux dependency install and startup in WSL, Windows local checks | Render environment, independent distribution and rights unverified |
 | ENG-23 | PARTIAL | Separate AppTest and Chrome contexts, no history or artifact lookup, inline downloads; [Render launcher](../../src/hosted.py) rejects paid settings | Verify actual host, rights, access, capacity and retention; local mode remains single-user |
 
 ## C1–C5 follow-up

@@ -4,7 +4,7 @@ Help the student assess TRB-JS-001 through four independent advocates and three 
 
 **Owner update, 28 December 2026:** one repository, one deployed app, two versions. V1 assigns the same LLM to seven participants; V2 assigns seven distinct LLMs. Only routing changes. Preserve identical case, prompts, checks, optional reviewer, repair limits and workflow. Final due **29 December 2026, 23:55 IST**. Consult private Sessions 1–9 and notes as guidance; [Iteration 06](docs/iterations/06-agent-reliability.md) records sources and verification. Keep slides out of Git.
 
-**[Iteration 12](docs/verification/ITERATION_12_VERIFICATION.md) · PARTIAL.** Owner plan `33c8467`. V1.1 retained two judges. V2.1 and V1.2 completed with substantive defects. Keep historical records and all three new bundles, eight reports and snapshots private. USD 0.439755880 reconciled; spending closed. [Render](docs/DEPLOYMENT.md) supports an authorized, code-gated offline demonstration; no deployment yet. Stop for owner review; no deployment, publication or additional spending without fresh authorization.
+**[Iteration 13](docs/iterations/13-submission-readiness.md) · final engineering turn.** Owner plan `56d4d06`. Reviewer instructions and Linux launch verified locally; deployment and submission are owner actions. Preserve the [Iteration 12 live evidence](docs/verification/ITERATION_12_VERIFICATION.md) and earlier records privately. No new calls; paid activity is closed. [Render](docs/DEPLOYMENT.md) supports an authorized offline demonstration and snapshot inspection. No deployment or publication without owner authorization.
 
 ## Before each development-agent run
 
