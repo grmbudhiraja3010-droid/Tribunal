@@ -61,3 +61,7 @@ No Git writes by the coding agent.
 No infrastructure purchases.
 No exposure of credentials or restricted materials.
 No framework migration.
+
+## Execution record · 29 December 2026
+
+OpenCode confirmed this plan at `33c8467` on clean `main`. Added a [Render offline launcher](../../src/hosted.py), combined dependency configuration, focused tests and an [owner runbook](../DEPLOYMENT.md). Kept local execution and the original comparison conditions. [Verification and R01–R44](../verification/ITERATION_12_VERIFICATION.md) record one partial V1, complete V2 and complete V1 on the same freeze. USD 0.439755880 reconciled. No further paid work. Source changes remain local; rights, owner approval, academic review and deployment evidence remain open.

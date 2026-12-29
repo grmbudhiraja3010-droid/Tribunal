@@ -1,0 +1,9 @@
+-r requirements.txt
+-r requirements-ui.txt
+# Match the direct backend dependencies used for local acceptance.
+pydantic==2.13.4
+openai==2.54.0
+python-dotenv==1.2.2
+httpx==0.28.1
+pytest==9.1.1
+jsonschema==4.26.0

@@ -1,6 +1,6 @@
 # Engineering audit index
 
-**Reader:** course reviewer or incoming maintainer · **Current through:** Iteration 11, 29 December 2026. Start with the [project purpose and demonstration](../../README.md), [current compliance](../COURSE_COMPLIANCE.md) and [open findings](../verification/TRACEABILITY.md). Historical statuses refer to the checks available when written.
+**Reader:** course reviewer or incoming maintainer · **Current through:** Iteration 12, 29 December 2026. Start with the [project purpose and demonstration](../../README.md), [current compliance](../COURSE_COMPLIANCE.md) and [open findings](../verification/TRACEABILITY.md). Historical statuses refer to the checks available when written.
 
 ## Revisions after the Iteration 03 snapshot
 
@@ -14,9 +14,10 @@
 | `f18175a` → `4a61990` | [Iteration 08 intent and committed plan](../iterations/08-live-reliability-completion.md), [specification](../../SPECIFICATION.md), [context](../../AGENTS.md), [execution](../iterations/08-live-reliability-completion.md#sources-and-verification-sequence), [verification and freezes](../verification/ITERATION_08_VERIFICATION.md), [handoff](../SESSION_HANDOFF.md). Phase 1B PARTIAL. |
 | `46050de` → `fb0d51e` | [Intent and plan](../iterations/09-functional-reliability.md), [specification](../../SPECIFICATION.md), [context](../../AGENTS.md), [execution](../iterations/09-functional-reliability.md#execution-record--28-december-2026), [verification](../verification/ITERATION_09_VERIFICATION.md), [calibration](../verification/EVALUATOR_CALIBRATION.md), [handoff](../SESSION_HANDOFF.md). Both local panels completed; substantive acceptance remains open. Final corrections verified offline. |
 | `f559358` → `7377e87` | [Owner intent and plan](../iterations/10-product-release-readiness.md) → [specification](../../SPECIFICATION.md) → [working context](../../AGENTS.md) → [execution decisions](../iterations/10-product-release-readiness.md#execution-record) → [verification](../verification/ITERATION_10_VERIFICATION.md) → [handoff](../SESSION_HANDOFF.md). OpenCode: four sections, receipt and hosting controls, isolated installation, browser checks, two completed panels, one failed start and five reviewer probes. No release. |
-| `ba07f5a` → working tree | [Owner plan](../iterations/11-final-release.md) → [specification](../../SPECIFICATION.md) → [working context](../../AGENTS.md) → [execution and offline verification](../iterations/11-final-release.md#execution-and-verification--29-december-2026) → [handoff](../SESSION_HANDOFF.md). OpenCode tightened evidence and review boundaries, replayed recorded contradictions, measured smaller prompts and verified updated navigation. No new live results or release. |
+| `ba07f5a` → `b1c63c4` | [Owner plan](../iterations/11-final-release.md) → [specification](../../SPECIFICATION.md) → [working context](../../AGENTS.md) → [execution and offline verification](../iterations/11-final-release.md#execution-and-verification--29-december-2026) → [handoff](../SESSION_HANDOFF.md). OpenCode tightened evidence and review boundaries, replayed recorded contradictions, measured smaller prompts and verified updated navigation. No new live results or release. |
+| `33c8467` → working tree | [Owner plan](../iterations/12-deployment-and-acceptance.md) → [specification](../../SPECIFICATION.md#operations-and-release) → [working context](../../AGENTS.md) → [Render startup](../../src/hosted.py) → [acceptance and comparison](../verification/ITERATION_12_VERIFICATION.md) → [handoff](../SESSION_HANDOFF.md). OpenCode verified local operation and existing public source access. Release revision and deployment pending. |
 
-The original ledger and workflow table below describe the earlier review. No verified public or deployment URLs yet.
+The original ledger and workflow table below describe the earlier review.
 
 ## Seven-stage workflow
 

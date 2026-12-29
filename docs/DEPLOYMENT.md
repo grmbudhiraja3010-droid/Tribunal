@@ -1,63 +1,69 @@
-# Private course deployment runbook
+# Deploy one protected Tribunal demonstration
 
-**Recommended route: one institution-approved Windows host with persistent private storage, behind the institution's authenticated HTTPS proxy.** Run the existing Python 3.13 Streamlit app with both versions and offline demonstration enabled. No provider key is needed. Publish the source only after a separate rights and history review. Confirm protected app access satisfies the professor before publishing either URL.
+**29 December 2026 · Render Free Web Service, native Python, one instance.** The public URL opens a course-code gate. Authorized users can submit the original input, run V1 or V2 with fixed outputs, inspect previously generated results and download reports. New paid execution is disabled on this service. No deployment has been made.
 
-## Streamlit Community Cloud assessment · 29 December 2026
+## Before opening Render
 
-- [Repository and Python setup](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy) is straightforward, but [dependency discovery](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/app-dependencies) selects one dependency file. A future Cloud setup would need to include `requirements-ui.txt` from `requirements.txt` or otherwise install both. The current host command installs both explicitly.
-- [Private viewer invitations](https://docs.streamlit.io/deploy/streamlit-community-cloud/share-your-app) and [server-side secrets](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management) are supported. They do not provide rights to process or display the pack. A public source checkout lacks ten required files. Cloud would need an approved separate private provisioning service at startup; the reviewed setup has no such integration. Do not put the pack in public Git or use secret settings as an asset store.
-- [Local file persistence is not guaranteed](https://docs.streamlit.io/develop/concepts/connections/connecting-to-data). The app's private session directories isolate disk discovery and inline exports, but cannot make Cloud storage durable or guarantee a one-use permit across restarts. Hosted-mode local tests are not evidence of Cloud isolation. Keep paid mode disabled and withhold all provider keys for the demonstration regardless of host.
+1. Confirm permission for third-party storage (including Render's region, dashboard users and retention), display, downloads and any past results shown. Confirm the instructor accepts a code-gated demonstration. Review the public source, history, examples, test fixtures and licenses. If permission is absent, **do not upload**. Demonstrate locally using the [README](../README.md) within the allowed audience; D6 stays open.
+2. Review, commit and push the approved source changes yourself. Verify the exact revision on GitHub, including `src/hosted.py` and `requirements-render.txt`. Keep secrets, `Data/`, slides, `assets/`, results and private conversions out of Git. Disable automatic deploys and previews so future pushes or pull requests cannot run against the secrets.
+3. On the trusted computer, verify the [ten original files](architecture/ASSET_DISTRIBUTION.md) against the owner's trusted inventory. Iteration 12 prepared `runs/tribunal-assets.json` locally. In PowerShell at the repository root get its checksum:
 
-The institution host can provision read-only assets and private storage directly and use existing identity controls. Iteration 11 adds a headless default; it needs no platform-specific SDK, changes to release assets, or new service.
+   ```powershell
+   (Get-FileHash .\runs\tribunal-assets.json -Algorithm SHA256).Hash.ToLowerInvariant()
+   ```
 
-## Preflight and private provisioning
+   On a fresh checkout with authorized inputs, create the bundle first:
 
-1. Review the precise release commit, history, licenses, derived examples, tests and exports for rights and secrets. Obtain permission for case display, downloads and any external processing. Exclude private directories, recordings, presentations, keys, logs, raw bundles and private conversions. A public source tree alone cannot supply the course materials.
-2. Use a non-administrator service account and a private working directory. Place the reviewed source there. Mount only the [ten authorized files](architecture/ASSET_DISTRIBUTION.md) read-only under `assets/`. Obtain a trusted SHA-256 manifest separately from the owner. Keep the server environment and private storage outside the web root. Never copy a development `.env`, `Data/` or `runs/` to the host.
-3. From the source root on the approved Windows host, with a provisioned `.venv` and `TRIBUNAL_ASSET_MANIFEST` set to the private JSON manifest path:
+   ```powershell
+   .\.venv\Scripts\python.exe -B -m src.hosted pack
+   ```
 
-```powershell
-$ErrorActionPreference = 'Stop'
-$env:PYTHON_DOTENV_DISABLED = '1'
-$env:OPENROUTER_API_KEY = $null
-$env:OPENAI_API_KEY = $null
-$env:TRIBUNAL_HOSTED = '0'
-$env:RUNS_DIR = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-ui.txt
-if ($LASTEXITCODE) { throw 'Installation failed' }
-.\.venv\Scripts\python.exe -m pip check
-if ($LASTEXITCODE) { throw 'Dependency check failed' }
-.\.venv\Scripts\python.exe -B -c "import os, json, hashlib; from pathlib import Path; from src.evidence import ROLES, ADVOCATES, profile, accept_charge_sheet; m=json.loads(Path(os.environ['TRIBUNAL_ASSET_MANIFEST']).read_text(encoding='utf8')); names=['charge_sheet.md','original_asset_pack.md','agreed_facts.json']+[('advocates/' if r in ADVOCATES else 'judges/')+r+'.md' for r in ROLES]; actual={n:hashlib.sha256((Path('assets')/n).read_bytes()).hexdigest() for n in names}; actual==m or exit(1); accept_charge_sheet(); list(map(profile,ROLES))"
-if ($LASTEXITCODE) { throw 'Private asset verification failed' }
-.\.venv\Scripts\python.exe -m pytest -q -rs --tb=short
-if ($LASTEXITCODE) { throw 'Regression failure' }
-foreach ($v in 'v1','v2') {
-  .\.venv\Scripts\python.exe main.py --mode mock --version $v
-  if ($LASTEXITCODE) { throw 'Mock failure' }
-}
-```
+   Save the printed **SHA-256** for step 6. The command checks the case and profiles and writes only the ten named files as a single private `runs/tribunal-assets.json` (62,414 bytes from 46,619 here). It refuses to overwrite an existing file. For a replacement, move the old bundle to approved private storage first. Base64 preserves bytes across copy/paste; anyone with the file can decode it. Keep it out of tickets, logs and Git. A checksum detects copying errors; it cannot establish rights or source authenticity.
 
-Keep test output private. Dispose of that shell. Use an approved secret store to inject a random high-entropy `TRIBUNAL_ACCESS_CODE` and an absolute `RUNS_DIR` restricted to the service account into the service process. Verify the account can write there and cannot serve files directly. Run from the source root:
+## Dashboard steps
 
-```powershell
-$env:TRIBUNAL_HOSTED = '1'
-$env:TRIBUNAL_ALLOW_LIVE = '0'
-$env:PYTHON_DOTENV_DISABLED = '1'
-$env:OPENROUTER_API_KEY = $null
-$env:OPENAI_API_KEY = $null
-if (!$env:TRIBUNAL_ACCESS_CODE -or !$env:RUNS_DIR) { throw 'Missing private configuration' }
-.\.venv\Scripts\python.exe -m streamlit run app.py --server.address 127.0.0.1 --server.port 8501 --server.headless true --server.fileWatcherType none
-```
+4. Sign in to [Render](https://dashboard.render.com/). Choose **New → Web Service**. Connect GitHub and select the reviewed repository, or choose **Public Git Repository** and paste its HTTPS URL. Select the reviewed branch (normally `main`), a unique service name and an approved region. Leave **Root Directory** blank. Select **Python 3** and **Free**. Check the workspace's included usage and billing settings before proceeding. No disk or additional service is needed.
+5. Enter these settings. Under **Advanced**, turn **Auto-Deploy** off, disable previews and set the health path. Keep one instance.
 
-4. Configure the service manager to run the above command under that identity. Keep port 8501 firewalled. Put an authenticated TLS reverse proxy in front of **every** path, including uploads and WebSockets. Allowlist the professor's institutional identity, require MFA, forward Host/Origin and WebSocket upgrade, disable caching and body logging, cap requests and connections per identity and limit upload bodies (allow multipart overhead). Preserve CORS and XSRF. Use one worker; no replicated or ephemeral permit storage. Verify `http://127.0.0.1:8501/_stcore/health` locally, then test the protected URL from a separate device.
-5. Give the professor the URL and course code via separate authorized channels. Demonstrate both modes honestly: free fixture workflow, then explicit inspection of authorized historical files. A live demonstration requires the additional controls below. Repeat D1–D6 including wrong input, partial failure, desktop/mobile layout, independent downloads, refresh and isolation between two identities. Verify anonymous denial and public source access separately. Record URLs, revision, UTC time, browser, results and limitations. No such remote verification has occurred.
+   | Setting | Value |
+   |---|---|
+   | Build Command | `python -m pip install -r requirements-render.txt && python -m pip check` |
+   | Start Command | `python -m src.hosted` |
+   | Health Check Path | `/_stcore/health` |
 
-## Paid access stays off by default
+6. Add **Environment Variables** individually. Do not import `.env`.
 
-Never expose an owner-funded key to public sessions. If separately authorized, restrict the proxy to the designated instructor for that window. Use a dedicated provider key with a hard remaining limit at or below the lesser of the approved shared allowance and a single run cap. If the provider cannot enforce it, keep paid access off. Set `MAX_COST_USD` no higher than that limit and at most 0.50. Use `MAX_CONCURRENCY=3`, `MAX_API_ATTEMPTS=50`, `MAX_OUTPUT_TOKENS=4000`, `MAX_REPAIRS=2`, `REQUEST_TIMEOUT_SECONDS=90`, the approved [panel](../src/routing.py), `OPENROUTER_MODEL=google/gemini-3.1-flash-lite`, `OPENROUTER_EVALUATOR_MODEL=google/gemini-3.5-flash` and the default trusted endpoint. Inject `OPENROUTER_API_KEY` only into this protected service.
+   | Key | Value |
+   |---|---|
+   | `PYTHON_VERSION` | `3.13.7` |
+   | `TRIBUNAL_HOSTED` | `1` |
+   | `TRIBUNAL_ALLOW_LIVE` | `0` |
+   | `PYTHON_DOTENV_DISABLED` | `1` |
+   | `TRIBUNAL_ACCESS_CODE` | Generate a unique random 32+ character password in a password manager; share privately with authorized viewers only. |
+   | `TRIBUNAL_ASSET_SHA256` | The 64 lowercase hex characters from step 3 |
 
-Set `TRIBUNAL_LIVE_CODE` to a separate random instructor secret of at least 20 characters. Set `TRIBUNAL_LIVE_PERMIT` to an absolute path for a dedicated empty disposable file in a private persistent directory. **The app deletes this file before starting.** Never point it at another file. Issue exactly one permit after checking provider balance and the shared ledger, then set `TRIBUNAL_ALLOW_LIVE=1` and restart with the paid configuration. One in-process paid slot and atomic file removal prevent simultaneous authorized starts. No automatic reissue on restart, failure or timeout. Revoke access and rotate secrets after use. Reconcile all charges against the provider before considering a new authorization. The local estimate cannot guarantee the final bill.
+   Leave `PORT`, `RUNS_DIR` and `TRIBUNAL_SECRET_DIR` unset. Omit all provider keys, live codes and permits. The launcher rejects paid settings and uses a fresh private temporary runs directory. Ordinary local startup remains on loopback.
+7. Under **Secret Files → Add file**, set **File name** to exactly `tribunal-assets.json` (no directory). Open the private file locally in a plain text editor. Paste the entire single line into **Contents**, then **Done**. Clear clipboard history securely. If this panel only appears after creation, the first start will stop safely; open **Environment → Secret Files** and **Save and deploy**. Otherwise choose **Deploy Web Service** after configuring everything. Use the URL Render assigns.
+8. Check **Events** and logs for the intended commit, successful build and healthy service. A configuration error calls for checking the code length, port and absence of live settings. A secret-file error calls for checking filename, complete contents, digest and clean checkout. A case error calls for rechecking the authorized originals. Never print secrets for troubleshooting. If memory or quotas prevent operation, stop and use the authorized local workflow.
 
-## Operations and rollback
+## Acceptance and rollback
 
-Hosted mode disables disk discovery, uses random session directories and sends downloads inline. There is no built-in user directory, distributed queue, rate limiter or automatic deletion. Set storage quotas, protect backups and agree retention before activation. Delete expired private session data under that policy after preserving required audit evidence. Check provider retention separately. On failure block proxy traffic, remove unused permits, disable paid mode, revoke the key, reconcile outstanding receipts and restore the last reviewed source and matching assets. Preserve failed bundles privately. Never regenerate to repair storage.
+9. On another device open the HTTPS URL with `/_stcore/health` appended; expect `ok`. Then open the root in two separate browser profiles. Confirm a missing or wrong code reveals no case, history or execution button. Send the instructor the URL and code separately. Verify WebSocket operation by interacting with the app. A green health check alone cannot demonstrate this.
+10. In A, download and re-upload the unchanged template, check an altered file is rejected, then run **Explore offline demonstration** with V1. In B, confirm there is no A result or disk listing and run V2. Verify four arguments, three independent judgments, visible fixture and unevaluated labels, no paid button, distinct run IDs and separate downloads. Refresh and check isolation again. Repeat on mobile. Authorized downloads contain course content and require private handling.
+11. For previous AI work use **Review previous results → Inspect Uploaded Result** with an authorized **Run Snapshot (.json)** exported from local inspection. A raw result can include a private path and be rejected. Check the unverified label, a complete panel and a failed execution with no invented rulings. An unavailable review gives no approval. Keep the original bundles and receipts privately off-host. Record revision, URLs, time, browser, independent instructor access, D1–D6 and failures, including signed-out GitHub access. Never publish submitted files as evidence.
+12. On failure suspend the service. Revoke exposed credentials, restrict access and preserve required audit records privately. Use **Events → previous reviewed deploy → Rollback** only if its code and secrets are still approved; [rollback](https://render.com/docs/rollbacks) can restore earlier environment values and files. Otherwise redeploy a reviewed commit with fresh secrets. Verify the gate and steps 9–11 before sharing. If no safe revision exists, keep it suspended. After assessment remove access, secret files and the service under the agreed retention policy.
+
+## Why this works and where it stops
+
+- Render documents [native Python versions](https://render.com/docs/python-version), [port binding](https://render.com/docs/web-services#port-binding) and [WebSockets](https://render.com/docs/websocket). Streamlit uses the same port for HTTP and WebSockets; Render terminates TLS. The launcher binds `0.0.0.0:$PORT` (default 10000), leaves CORS/XSRF enabled and disables file watching, static file serving and detailed client exceptions.
+- [Secret files](https://render.com/docs/configure-environment-variables#secret-files) have a combined 1 MB limit. Render mounts `/etc/secrets/tribunal-assets.json` and **also** makes it available in the service root on native runtimes. Never add a static server, public file browser or root archive endpoint. The launcher reads the absolute mount, checks the digest, restores a fixed allowlist under `assets/` and validates all profiles before serving. An absolute `TRIBUNAL_SECRET_DIR` can point to an equivalent private mount for testing. No nested secret filenames, source edits or build-time asset retrieval.
+- [Free limits](https://render.com/docs/free): 512 MB RAM, 0.1 CPU, 750 instance-hours per workspace/month, 15 idle minutes before spin-down and roughly a minute to wake. Restarts, redeploys and spin-down lose filesystem changes. No persistent disk or shell. Build minutes and bandwidth are metered; excess may incur charges or suspension. Check usage, avoid paid upgrades and open ahead of assessment. No uptime guarantee or hosted capacity measurement.
+- The access code protects the app content. It does not authenticate individual identities or protect every server endpoint from traffic. There is no built-in rate limiter. Only use this route if a shared secret is acceptable. Random session paths, disabled disk discovery and inline downloads limit result sharing. Files can remain until the instance is destroyed. Authorized viewers can copy what they see.
+
+## Protected instructor live access
+
+Render Free cannot retain the existing single-use permit reliably. **Never put an OpenRouter key on this demonstration service.** For a supervised live demonstration use the same app on a trusted persistent owner machine, loopback only, with the instructor present or observing through an approved private screen share. Independent remote paid access would require separately approved authenticated infrastructure, a persistent permit, restricted identity and rate limits. No such infrastructure is assumed.
+
+Only with fresh spending and processing permission: use a dedicated non-resetting provider key restricted to the lesser of the approved remaining allowance and USD 0.50, no auto-refill, and an independent spending ledger. If a hard provider restriction cannot be enforced, leave live disabled. Never rely on estimates, session state or a temporary file to cap charges.
+
+Inject server-side `OPENROUTER_API_KEY`, `OPENROUTER_MODEL=google/gemini-3.1-flash-lite`, `OPENROUTER_EVALUATOR_MODEL=google/gemini-3.5-flash`, `MAX_COST_USD` at or below that restriction, `MAX_CONCURRENCY=3`, `MAX_API_ATTEMPTS=50`, `MAX_OUTPUT_TOKENS=4000`, `MAX_REPAIRS=2`, `REQUEST_TIMEOUT_SECONDS=90`. Keep the default [V2 panel](../src/routing.py) and trusted endpoint. Set `PYTHON_DOTENV_DISABLED=1`, `TRIBUNAL_HOSTED=1`, a private persistent absolute `RUNS_DIR`, random `TRIBUNAL_ACCESS_CODE`, a separate random `TRIBUNAL_LIVE_CODE` (32+ characters each), and `TRIBUNAL_LIVE_PERMIT` pointing at a dedicated empty, disposable file on private persistent storage. **It is deleted before the start.** Set `TRIBUNAL_ALLOW_LIVE=1` only for that window. Run `.\.venv\Scripts\python.exe -m streamlit run app.py --server.address 127.0.0.1 --server.port 8501` locally. Use **Live execution**, keep review enabled, enter the separate authorization and confirm once. Afterward stop the server, disable live, revoke the key, remove any unused permit and reconcile receipts including failures before any further authorization. Never regenerate for storage recovery.

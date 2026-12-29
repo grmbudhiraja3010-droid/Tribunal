@@ -1,6 +1,6 @@
 # Tribunal software specification
 
-Specification revision 4 · 28 December 2026 · TRB-JS-001 · For the student, course reviewer and implementers
+Specification revision 5 · 29 December 2026 · TRB-JS-001 · For the student, course reviewer and implementers
 
 The student examines Jon Snow's intentional killing of Daenerys through competing arguments and three independent moral and political judgments. The student keeps the final decision. The system supports this one case, with no vote, consensus, aggregate verdict or prescribed answer.
 
@@ -94,6 +94,8 @@ Roles move from `PENDING` through `RUNNING` to `COMPLETED` or `FAILED`; a blocke
 **Mandatory completed-run artifacts:** evidence snapshot, final manifest, advocate checkpoint, per-role attempt/validation records (sanitized error record when no response exists), `result.json`, evidence, judge-input and prompt hashes, and one report per successful judge. Compare run IDs where present, mode, statuses, roles, accepted submissions, hash inputs and report contents. A `.tmp` file never substitutes for a final file. Detect disagreement on load even if a result file exists. Retry only transient file operations within a finite limit; surface exhaustion with stage and safe error code. Preserve failed candidates privately. Imported standalone JSON may describe claimed results but cannot prove local finalization.
 
 ### Operations and release
+
+Iteration 12 applies ENG-14/17/22/23 to a [Render demonstration](docs/DEPLOYMENT.md): require approved private files, a matching digest and course access before demonstration. Allow an ephemeral per-process parent for isolated session directories. Never enable paid execution on this launcher. Preserve the local durable workflow for audit and separately authorized, protected live work. Confirm the public revision and instructor access independently.
 
 | ID | Intended behaviour | Preconditions | Observable acceptance | Failure behaviour | Verification | Component or planned work |
 |---|---|---|---|---|---|---|

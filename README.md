@@ -24,7 +24,7 @@ This course project helps a student examine a disputed decision. Four advocates 
 
 ## For the course reviewer
 
-Start with the [user guide](docs/USER_GUIDE.md), [Iteration 11 record](docs/iterations/11-final-release.md) and [private deployment procedure](docs/DEPLOYMENT.md). This is a local release candidate. Academic approval and public release remain open.
+Start with the [user guide](docs/USER_GUIDE.md), [final comparison and R01–R44](docs/verification/ITERATION_12_VERIFICATION.md), [architecture decisions](docs/decisions/ARCHITECTURAL_DECISIONS.md) and [Render instructions](docs/DEPLOYMENT.md). This is a local release candidate. Academic approval and deployed access remain open.
 
 | Checkpoint · 22 December 2026, 12:00 | Final · 29 December 2026, 23:55 |
 |---|---|
@@ -62,13 +62,17 @@ Open `http://localhost:8501` and follow [How to use the Tribunal](#how-to-use-th
 
 Check a local bundle without invoking agents using `.\.venv\Scripts\python.exe main.py --inspect-run "runs\<run_id>"`, substituting the actual directory. The app excludes incomplete or inconsistent folders. Keep them private for diagnosis. Use a disposable `RUNS_DIR` for `.\.venv\Scripts\python.exe -m pytest -q -rs --tb=short`.
 
-## Configuration and release · 28 December 2026
+## Configuration and release · 29 December 2026
+
+For a protected Render Free demonstration use `requirements-render.txt` and `python -m src.hosted` with the [private file and access settings](docs/DEPLOYMENT.md). This launcher disables paid execution. Do not publish the course pack, provider credentials or results.
 
 For authorized live execution only, configure `OPENROUTER_API_KEY` privately. Version 1 uses `OPENROUTER_MODEL`. Version 2 uses the candidates in [routing.py](src/routing.py) or `OPENROUTER_V2_MODELS`, seven comma-separated explicit IDs in order: Jon, Tyrion, Daenerys, Grey Worm, Kant, Mill, Arendt. Confirm their current availability, distinct identities, structured output support and pricing before spending. Five OpenAI and two Google model IDs are proposed; the assignment is configurable. Use the same `OPENROUTER_EVALUATOR_MODEL` and review setting for both versions. The live UI defaults to review enabled; the CLI requires `--semantic-review`.
 
 `MAX_COST_USD` defaults to **0.50 per execution**. This local estimate uses reservations and returned provider charges. Keep a provider-side key limit as the final spending control across multiple runs. See [budget and deployment controls](docs/architecture/OVERVIEW.md). Paid execution, release and publication require separate authorization.
 
 ## Verification
+
+**[Iteration 12](docs/verification/ITERATION_12_VERIFICATION.md) · PARTIAL.** 411 passed, 1 skipped and 22 subtests passed. V1.1 retained two judges; V2.1 and V1.2 completed with individual verdicts unchanged from Iteration 10. Completed-pair cost fell from USD 0.395030155 to 0.315008555. Unsupported predictions, authority assumptions and attribution errors remain. Human academic assessment and remote deployment checks are pending.
 
 **[Iteration 10](docs/verification/ITERATION_10_VERIFICATION.md) · PARTIAL.** 399 passed, 1 skipped and 22 subtests passed. V2.1 and V1.2 completed on one freeze; V1.1 retained two advocates and blocked judges. Four-width browser checks passed locally. The [reviewer calibration](docs/verification/EVALUATOR_CALIBRATION.md) and separate findings document missed defects. Paid work is closed.
 

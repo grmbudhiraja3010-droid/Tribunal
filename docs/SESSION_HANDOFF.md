@@ -1,6 +1,9 @@
 # Tribunal handoff · 29 December 2026
 
-**Current · [Iteration 11](iterations/11-final-release.md) · PARTIAL.**
+**Current · [Iteration 12](verification/ITERATION_12_VERIFICATION.md) · PARTIAL.**
+Plan `33c8467` was public on `main`; subsequent changes are local. The [Render runbook](DEPLOYMENT.md) uses the locally prepared private `runs/tribunal-assets.json` and no provider key. Obtain rights and approval before upload. Verify the final public revision, deployed browser workflow and instructor access. Preserve `runs/iteration12-33c8467/` privately: freeze, receipts, three bundles, eight reports and `snapshots/` with two complete panels, one partial and a copy of the historical failed result for inspection. Do not send raw bundles. USD 0.439755880 reconciled. No further spending. D3 needs human review; D6 awaits delivery. Stop for owner review.
+
+**Previous · [Iteration 11](iterations/11-final-release.md) · PARTIAL.**
 Owner plan and clean baseline `ba07f5a`. The working tree has offline-only evidence and reviewer prompt changes, clearer first-visit actions, and synthetic README screenshots. The two earlier live panels still have substantive defects. D3 remains partial; D6 awaits authorization, rights, provisioning and remote verification. See the [institutional-host procedure](DEPLOYMENT.md) and [course comparison requirements](COURSE_COMPLIANCE.md#versions-and-comparison). Stop for owner review; paid activity remains closed.
 
 **Previous · [Iteration 10 verification](verification/ITERATION_10_VERIFICATION.md) · PARTIAL.**

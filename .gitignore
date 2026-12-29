@@ -22,3 +22,4 @@ assets/
 Data/
 Slides/
 .streamlit/secrets.toml
+tribunal-assets.json
