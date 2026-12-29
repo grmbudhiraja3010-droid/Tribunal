@@ -1,6 +1,6 @@
 # Requirements traceability · 29 December 2026
 
-**Current:** [Iteration 14 checks](../iterations/14-protected-live-execution.md#execution-and-verification) cover persistent approved snapshots and mocked instructor live access. [Iteration 12 acceptance](ITERATION_12_VERIFICATION.md) compares both versions with [Iteration 10](ITERATION_10_VERIFICATION.md). See [R01–R44](ITERATION_12_VERIFICATION.md#requirement-review) for genuine panel evidence and unresolved substantive issues.
+**Current:** [Iteration 15 checks](../iterations/15-final-usability-and-live-fix.md#execution-and-diagnosis) cover separate result navigation and mocked live permission failures. [Iteration 14](../iterations/14-protected-live-execution.md#execution-and-verification) covers persistent approved snapshots. See [R01–R44](ITERATION_12_VERIFICATION.md#requirement-review) for genuine panel evidence and unresolved substantive issues.
 
 Map the [specification](../../SPECIFICATION.md) to observed behavior. PASS is scoped to the stated check. PARTIAL indicates incomplete coverage, FAIL a demonstrated defect, UNVERIFIED missing evidence. P1–P8 and historical R ratings come from the [initial audit](../audit/OPENCODE_INITIAL_AUDIT.md). [Iteration 03 verification](ITERATION_03_VERIFICATION.md) updates D5/E9/E10/E12 in the tested Windows environment. E13 remains UNVERIFIED. [Course status](../COURSE_COMPLIANCE.md) covers deadlines and D1–D6. [Iteration 10](ITERATION_10_VERIFICATION.md) records the matched freeze, browser checks and release limits.
 
@@ -41,7 +41,7 @@ Use the [44 individual acceptance rows](SEMANTIC_RUBRIC.md) with the [original 4
 | ENG-11 | PASS (offline) | Backend, UI, saved state and CLI checks; zero, two and three accepted judgments | Recheck live/provider failures only with authorization |
 | ENG-12 | PASS (tested cases) | P4 regressions; both Iteration 08 partial bundles reopened with the two eligible judgments and visible failure | Verify hosted failure paths |
 | ENG-13 | PASS (offline Windows) | E12/P6; `test_storage_integrity.py`, real reader locks, CLI and UI reopening | E13 unknown historical cause; no power-loss or remote filesystem guarantee |
-| ENG-14 | PARTIAL | `test_config.py`, concurrent budget tests | Release secret review, usage and deployment controls pending |
+| ENG-14 | PARTIAL | `test_config.py`, concurrent budget tests, mocked key/account preflights and sanitized 401/402/403 results | Verify eligible inference key and provider operation on the actual deployment |
 | ENG-15 | PARTIAL | Iteration 12: 60 execution requests reconciled across three starts; both panels completed | Recheck provider availability and limits before any separately authorized future use |
 | ENG-16 | PARTIAL | Draft 2020-12 and generator tests pass; audit E7 | QA subset checker misses constraints; align coverage claims |
 | ENG-17 | PARTIAL | `.gitignore`, current tracked inventory, Iteration 02 file checks | Rights and release-history review still required |

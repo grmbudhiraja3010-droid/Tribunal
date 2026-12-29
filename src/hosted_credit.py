@@ -15,18 +15,37 @@ def _amount(value):
     return amount
 
 
-def require_credits(settings, *, transport=None):
-    """Require a real non-resetting key ceiling and funded account headroom."""
+def _read(client, endpoint):
     try:
-        with httpx.Client(timeout=8, trust_env=False, follow_redirects=False, transport=transport,
-                          base_url='https://openrouter.ai/api/v1/',
-                          headers={'Authorization': 'Bearer ' + settings.api_key}) as client:
-            def read(endpoint):
-                response = client.get(endpoint)
-                response.raise_for_status()
-                return parse_json(response.text)['data']
+        response = client.get(endpoint)
+        response.raise_for_status()
+    except httpx.HTTPStatusError as exc:
+        status = exc.response.status_code
+        if status == 401:
+            message = f'OpenRouter rejected the API key (401 /{endpoint}). Ask the administrator to check OPENROUTER_API_KEY.'
+        elif status == 402:
+            message = f'Insufficient OpenRouter allowance (402 /{endpoint}). Ask the administrator to check the key limit and account credits.'
+        elif status == 403 and endpoint == 'credits':
+            message = ('OpenRouter denied account-credit access (403 /credits). Use a limited inference key '
+                       'created by the account owner or organization admin. Do not use a management key.')
+        elif status == 403:
+            message = 'OpenRouter denied key-information access (403 /key). Ask the administrator to check key permissions and restrictions.'
+        else:
+            message = f'OpenRouter spending protection could not be verified (/{endpoint}, HTTP {status}).'
+        raise PermissionError(message) from None
+    except httpx.RequestError:
+        raise PermissionError(f'OpenRouter /{endpoint} could not be reached. No model requests were started.') from None
+    return parse_json(response.text)['data']
 
-            key = read('key')
+
+def require_credits(settings, *, transport=None):
+    """Require both a non-resetting key ceiling and verified account headroom."""
+    needed = Decimal(str(settings.max_cost_usd))
+    with httpx.Client(timeout=8, trust_env=False, follow_redirects=False, transport=transport,
+                      base_url='https://openrouter.ai/api/v1/',
+                      headers={'Authorization': 'Bearer ' + settings.api_key}) as client:
+        try:
+            key = _read(client, 'key')
             limit = _amount(key['limit'])
             remaining = _amount(key['limit_remaining'])
             if (not 0 < limit <= 5 or remaining > limit or key['limit_reset'] is not None
@@ -35,12 +54,17 @@ def require_credits(settings, *, transport=None):
             effective = key.get('effective_budget')
             if effective is not None:
                 remaining = min(remaining, _amount(effective['remaining_usd']))
-            account = read('credits')
+        except (KeyError, TypeError, ValueError, RecursionError):
+            raise PermissionError('OpenRouter spending protection could not be verified (/key). A limited inference key with a non-resetting limit of USD 5 or less is required.') from None
+        if remaining < needed:
+            raise PermissionError('Insufficient OpenRouter key or applied-budget allowance for this run.')
+        try:
+            account = _read(client, 'credits')
             credits, used = _amount(account['total_credits']), _amount(account['total_usage'])
             if credits < 0 or used < 0:
                 raise ValueError
-    except (httpx.HTTPError, KeyError, TypeError, ValueError, RecursionError):
-        raise PermissionError('OpenRouter spending protection could not be verified. Ask the administrator to check the key limit and account credits.') from None
-    # Do not treat restricted or expiring grants as available to this panel.
-    if min(remaining, credits - used) < Decimal(str(settings.max_cost_usd)):
-        raise PermissionError('Insufficient OpenRouter allowance for this run. Ask the administrator to check the key limit and account credits.')
+        except (KeyError, TypeError, ValueError, RecursionError):
+            raise PermissionError('OpenRouter account credits could not be verified (/credits). No model requests were started.') from None
+        # Restricted or expiring grants are not guaranteed to cover this panel.
+        if credits - used < needed:
+            raise PermissionError('Insufficient OpenRouter account credits for this run.')

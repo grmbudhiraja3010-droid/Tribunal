@@ -16,7 +16,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from src.result_integrity import check_result, eligible
 from src.storage import StorageError, load_stored_result, read_json
 from ui.asset_loader import ADVOCATE_ORDER, JUDGE_ORDER, VALID_EVIDENCE_IDS, AssetPack
-from ui.safety import consume_hosted_start, hosted, hosted_live_settings
+from ui.safety import LiveConfigurationError, consume_hosted_start, hosted, hosted_live_settings
 
 ALLOWED_RUN_STATUSES = ("completed", "incomplete", "failed")
 ALLOWED_EXECUTION_STATES = ("PENDING", "RUNNING", "COMPLETED", "PARTIAL_FAILURE", "FAILED")
@@ -298,6 +298,8 @@ def try_run_backend_tribunal(
                     from dataclasses import replace
                     settings_obj = replace(settings_obj, runs_dir=target_runs_dir)
                 break
+        except LiveConfigurationError as exc:
+            return make_failed_run_payload(mode, str(exc)), str(exc)
         except Exception as exc:
             msg = f"Configuration failed ({_sanitize_error_message(exc)})."
             return make_failed_run_payload(mode, msg), msg

@@ -13,16 +13,16 @@ Enter the **Course access code**, click **Enter Tribunal**, and open **How to us
 **A. View previous AI results — no credits**
 1. Under **View Previous AI Results**, click **View V1 Results — Single-model Tribunal**.
 2. Open **Arguments**, **Judgments** and **Evaluation and audit**. Check the original date and version under **Displayed run**.
-3. Return to **The case** and click **View V2 Results — Seven-model Tribunal**.
+3. Use **View V1 Results** or **View V2 Results** on any results tab to compare without leaving it. **Return to Fresh Result** restores the latest completed or partial live panel in this session.
 
 **B. Generate a fresh AI result — instructor only, paid**
-1. On **The case**, choose the included charge sheet or submit the unchanged template. Choose **Tribunal version**.
+1. On a results tab, **Start New Tribunal** returns to **The case**, the only place to configure runs. Choose the included charge sheet or submit the unchanged template and choose **Tribunal version**.
 2. Under **How to run**, choose **Live execution**. Review the spending limit, enter **Instructor access code**, check **I authorize this paid run**, and click **Run Tribunal** once.
 3. Wait for advocacy and judging, then download **Run Snapshot (.json)** under **Evaluation and audit**. Authorize each new run separately.
 
 **C. Explore the offline demonstration — no credits**
 1. On **The case**, choose the included charge sheet and select **Tribunal version**. Choose **Offline demonstration** if **How to run** is shown.
-2. Click **Explore offline demonstration**. Follow **Arguments**, **Judgments** and **Evaluation and audit**. These are fixed examples.
+2. Click **Explore offline demonstration**. Follow **Arguments**, **Judgments** and **Evaluation and audit**. These are fixed examples labeled **Not evaluated — offline demonstration**.
 
 ## UI walkthrough
 
@@ -39,7 +39,7 @@ The screenshots show the real interface with a fictional bridge case to protect 
 
 ![Judgments: three separate ethical opinions about the fictional bridge closure](docs/images/tribunal-judgments.png)
 
-A missing previous panel, rejected instructor code or insufficient credits leaves the offline workflow available. Ask the administrator to check provisioning or allowance. If the host is waking, wait for the app to load. To reopen an authorized download, use **Review previous results** → **Inspect Uploaded Result**. It is labeled **Unverified Result File**. See the [detailed user guide](docs/USER_GUIDE.md#troubleshooting) for recovery and failure messages.
+**Displayed run** identifies the version, source, date and evaluation; changing the next-run settings does not change it. If live is unavailable, open **Live setup diagnostics** on **The case**. A missing panel or denied live start leaves the offline workflow available. To reopen an authorized download, use **Review previous results** → **Inspect Uploaded Result**. It is labeled **Unverified Result File**. See the [user guide](docs/USER_GUIDE.md#troubleshooting) for recovery.
 
 ## V1 versus V2
 

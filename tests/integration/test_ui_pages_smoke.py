@@ -49,6 +49,8 @@ class TestUIPagesSmoke(unittest.TestCase):
             nav_radio.set_value(page_name)
             at.run()
             self.assertFalse(at.exception, f"Page '{page_name}' raised: {at.exception}")
+            if page_name != "The case":
+                self.assertFalse(any(r.label == "Charge sheet" for r in at.radio))
             if page_name == "Judgments":
                 # Verify all 3 judges render simultaneously side by side (no tabs)
                 self.assertEqual(len(at.tabs), 0)
@@ -60,6 +62,8 @@ class TestUIPagesSmoke(unittest.TestCase):
                 self.assertIn("VERDICT: NOT JUSTIFIED", rendered_html)
 
         # The demonstration requires a valid sheet when upload is selected.
+        next(b for b in at.button if b.label == "Start New Tribunal").click().run()
+        self.assertEqual(at.radio(key="tribunal_page").value, "The case")
         input_radio = next(r for r in at.radio if r.label == "Charge sheet")
         input_radio.set_value("Upload a charge sheet")
         at.run()

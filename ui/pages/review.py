@@ -9,8 +9,13 @@ from ui.theme import render_judicial_table_html, safe_text
 from ui.pages.download_reports import render_download_reports
 
 FRAMEWORKS = ('Duty and Right', 'Harm and Liberty', 'Power and Responsibility')
+OFFLINE_REVIEW = 'Not evaluated — offline demonstration'
 GUIDANCE = {
-    'authentication_error': 'Ask the administrator to check provider authorization.',
+    'authentication_error': 'OpenRouter rejected the key (401). Ask the administrator to check provider authorization and OPENROUTER_API_KEY.',
+    'provider_credit_error': 'OpenRouter blocked the model request for billing or available credit (402). Check funding and in-flight spending before starting again.',
+    'provider_permission_error': 'OpenRouter denied the model request (403). Ask the administrator to check model access, policies and budget restrictions.',
+    'provider_request_rejected': 'OpenRouter rejected the request (400). Ask the administrator to check the model and token restrictions.',
+    'provider_error': 'The provider rejected the request. Ask the administrator to check provider status and receipts.',
     'request_budget_exhausted': 'Check request limits, reservations and provider receipts before another run.',
     'transport_error': 'The provider timed out or could not be reached. Reconcile charges before retrying.',
     'malformed_model_output': 'The model returned an incomplete or invalid submission. Inspect its attempt history.',
@@ -26,17 +31,26 @@ def copy(text):
     st.markdown(f'<div class="bodycopy">{text}</div>', unsafe_allow_html=True)
 
 
-def status(record):
+def status(record, mode='live'):
+    if mode == 'mock':
+        return OFFLINE_REVIEW
     if any(i['code'] == 'human_review_required' for i in record.get('issues', [])):
         return 'Requires human review'
     return {'passed': 'Accepted by reviewer', 'failed': 'Rejected by reviewer',
-            'error': 'Evaluation unavailable'}.get(record.get('semantic_status'), 'Unevaluated')
+             'error': 'Evaluation unavailable'}.get(record.get('semantic_status'), 'Unevaluated')
+
+
+def evaluation_summary(data):
+    if data['mode'] == 'mock':
+        return OFFLINE_REVIEW
+    reviews = dict.fromkeys(status(record) for record in data['validations'].values())
+    return '; '.join(reviews) or 'Evaluation not run'
 
 
 def detail(role, data, pack):
     record = data.get('validations', {}).get(role, {})
     if record:
-        st.caption(status(record))
+        st.caption(status(record, data['mode']))
     judge = role in JUDGES
     if not is_role_validated(data, role):
         state = data.get('agent_states', {}).get(role, 'Unavailable')
@@ -123,7 +137,7 @@ def audit(data, pack):
         rec = data.get('validations', {}).get(role, {})
         state = {'COMPLETED': 'Available', 'FAILED': 'Withheld', 'SKIPPED': 'Not started'}.get(
             data.get('agent_states', {}).get(role), 'Unavailable')
-        rows.append((role.replace('_', ' ').title(), state, status(rec) if rec else '—'))
+        rows.append((role.replace('_', ' ').title(), state, status(rec, data['mode']) if rec else '—'))
     st.markdown(render_judicial_table_html(('Participant', 'Submission', 'Model review'), rows), unsafe_allow_html=True)
     render_download_reports(result_for_display(data), pack)
     with st.expander('Advanced: run identity and model assignments'):
@@ -136,7 +150,7 @@ def audit(data, pack):
                  'A valid reference establishes the identity of the fact. Its interpretation still needs review.')
         for role, rec in data['validations'].items():
             outcome = 'Format and evidence references accepted' if rec['valid'] else 'Withheld · see findings'
-            copy(f"{role.replace('_',' ').title()} · {outcome} · {status(rec)}")
+            copy(f"{role.replace('_',' ').title()} · {outcome} · {status(rec, data['mode'])}")
             history = meta.get('attempt_history', {}).get(role, [])
             if rec['attempts'] > 1 and not history:
                 st.caption('Prior attempt details unavailable in this file.')

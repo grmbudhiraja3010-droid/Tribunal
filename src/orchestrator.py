@@ -6,7 +6,7 @@ from contextlib import suppress
 from datetime import datetime, timezone
 from pathlib import Path
 from jsonschema import Draft202012Validator
-from openai import APIConnectionError, APITimeoutError, RateLimitError, InternalServerError, AuthenticationError, PermissionDeniedError
+from openai import APIConnectionError, APITimeoutError, APIStatusError, RateLimitError, InternalServerError
 
 from .evidence import ADVOCATES, JUDGES, ROOT, accept_charge_sheet, digest, profile
 from .errors import ModelOutputError, RequestBudgetExceeded
@@ -174,7 +174,7 @@ async def _execute(settings, provider, case, profiles, directory, started, progr
                         async with semaphore:
                             issues = await asyncio.wait_for(evaluate(provider, role, case, profiles[role], output.model_dump(mode='json'), arguments, settings.max_repairs), timeout=settings.timeout)
                         semantic_status = 'failed' if issues else 'passed'
-                    except (AuthenticationError, PermissionDeniedError, RequestBudgetExceeded, APIConnectionError, APITimeoutError, RateLimitError, InternalServerError, TimeoutError):
+                    except (APIStatusError, RequestBudgetExceeded, APIConnectionError, TimeoutError):
                         semantic_status = 'error'
                         raise
                     except ModelOutputError:
@@ -195,14 +195,20 @@ async def _execute(settings, provider, case, profiles, directory, started, progr
                 previous = raw
             except StorageError:
                 raise
-            except (AuthenticationError, PermissionDeniedError):
-                issues = [Issue(code='authentication_error', message='Provider authentication or authorization failed.', path='$')]
-                break
             except RequestBudgetExceeded:
                 issues = [Issue(code='request_budget_exhausted', message='Request limit, cost limit or billing hold. Check receipts before retrying.', path='$')]
                 break
             except (APIConnectionError, APITimeoutError, RateLimitError, InternalServerError, TimeoutError):
                 issues = [Issue(code='transport_error', message='Provider transport failed or timed out.', path='$')]
+                break
+            except APIStatusError as exc:
+                code, message = {
+                    400: ('provider_request_rejected', 'Provider rejected the request. Check model and token restrictions.'),
+                    401: ('authentication_error', 'Provider rejected the API key during model execution (401).'),
+                    402: ('provider_credit_error', 'Provider blocked the request for billing or available credit (402).'),
+                    403: ('provider_permission_error', 'Provider denied the model request or applied a policy or budget restriction (403).'),
+                }.get(exc.status_code, ('provider_error', 'Provider rejected the model request.'))
+                issues = [Issue(code=code, message=message, path='$')]
                 break
             except Exception:
                 issues = [Issue(code='execution_error', message='Role execution failed unexpectedly.', path='$')]

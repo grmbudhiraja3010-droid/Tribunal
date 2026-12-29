@@ -1,6 +1,6 @@
 # Update the existing Tribunal Render service
 
-Use the existing **Render Free Web Service**. It supports a code-gated demonstration, read-only access to two approved previous AI panels, and separately authorized live execution. Iteration 14 was tested offline. It has not been deployed or run against OpenRouter.
+Use the existing **Render Free Web Service**. It supports a code-gated demonstration, read-only access to two approved previous AI panels, and separately authorized live execution. Iteration 15 was tested offline; the agent did not deploy it or call OpenRouter.
 
 ## Before updating
 
@@ -45,13 +45,15 @@ Use the existing **Render Free Web Service**. It supports a code-gated demonstra
 
 ## Protected instructor live access
 
-Use the existing generation key only if external processing and spending are authorized. In the OpenRouter dashboard verify that the key already has a finite **non-resetting** limit within the original USD 5 project ceiling; do not increase it. Check account funding, disable automatic top-ups during assessment, and stop local or other use of the same key during the review window. Do not provision a management key on Render. If this generation key cannot read account credits, leave paid execution disabled; historical results and the demonstration remain accessible.
+Use a limited **inference key** only if external processing and spending are authorized. OpenRouter documents that [`/key` and `/credits` have different permissions](https://openrouter.ai/docs/api/reference/limits): `/key` accepts standard keys and reports the key limit, remaining key allowance and applicable budget; `/credits` reports account-wide balance and rejects non-admin inference keys. A working `/key` therefore does not establish account credit access.
+
+If the existing key is denied at `/credits`, ask the **account owner or organization administrator** to select or provision an eligible owner/admin-created inference key with a finite **non-resetting** cap no higher than the existing authorized limit and the original USD 5 project ceiling. Set that inference key as `OPENROUTER_API_KEY` in the existing Render service; preserve the other settings below. Never provision a management key. If no eligible inference key is authorized or the account check still fails, keep `TRIBUNAL_ALLOW_LIVE=0`; there is no key-only fallback. Check account funding, disable automatic top-ups during assessment, and stop other use of the key during review.
 
 | Name | Setting for authorized live execution |
 |---|---|
 | `TRIBUNAL_ALLOW_LIVE` | `1` |
 | `TRIBUNAL_INSTRUCTOR_CODE` | New private random password, 32+ characters, different from course code and API key |
-| `OPENROUTER_API_KEY` | Existing limited generation key, server-side only |
+| `OPENROUTER_API_KEY` | Existing or authorized replacement limited inference key with account-credit access, server-side only |
 | `OPENROUTER_MODEL` | `google/gemini-3.1-flash-lite` |
 | `OPENROUTER_EVALUATOR_MODEL` | `google/gemini-3.5-flash` |
 | `MAX_COST_USD` | `0.50` |
@@ -65,6 +67,8 @@ Use the existing generation key only if external processing and spending are aut
 Keep the default [V2 models](../src/routing.py) and trusted endpoint by omitting `OPENROUTER_V2_MODELS` and `OPENROUTER_BASE_URL`. Save and deploy after verifying the current release revision. Share the URL, course code and instructor code through authorized private channels. Ordinary course visitors can view previous runs and samples. A paid run requires the instructor code and explicit confirmation at each start. See [the walkthrough](USER_GUIDE.md#b-generate-a-fresh-ai-result).
 
 At the start of each confirmed run, the server checks official [key information](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-key) and [account credits](https://openrouter.ai/docs/api/api-reference/credits/get-credits), requiring that both cover the complete local limit. Budget up to USD 1.00 for two starts at USD 0.50 each; the second start uses a fresh check after the first. Applicable provider budget restrictions are respected; restricted grants are not counted. Missing data, inaccessible balance or insufficient headroom blocks generation. The client reserves pending charges, enforces the local limit and stops dispatch on incomplete or over-limit receipts. A process-wide single paid slot and cooldown apply across browser sessions. An incomplete run can still be billed. Reconcile uncertain receipts before any new start.
+
+**Interpreting failures:** use **Live setup diagnostics** on **The case** for missing or invalid Render settings. Re-enter a course or instructor code only if that gate reports a problem. Hosted authorization is single-use within the server process; Render does not use the supervised local permit file. The preflight names `/key` or `/credits` for HTTP failures. During model execution, `401` means the provider rejected the credential, `402` signals a funding or spending hold, and `403` can indicate a model, policy, region or budget restriction. Check the saved sanitized result and the OpenRouter dashboard before another start. No provider response bodies or headers are shown.
 
 **Shared-key limit:** the provider’s non-resetting limit is the durable control. Balance checks are point-in-time, and the local USD 0.50 reservation is an estimate rather than a provider-enforced per-execution guarantee. The local slot and cooldown do not span restarts, overlapping deploys or other machines using the same key. Do not deploy or use the key elsewhere during assessment. If the owner cannot verify the protections, keep `TRIBUNAL_ALLOW_LIVE=0`. This is a shared-code course gate without individual accounts.
 

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
 import httpx
-from openai import APIConnectionError
+from openai import APIConnectionError, AuthenticationError, PermissionDeniedError, APIStatusError
 import pytest
 from streamlit.testing.v1 import AppTest
 
@@ -159,7 +159,7 @@ def test_unavailable_live_does_not_disable_demo_or_history(host, monkeypatch, di
     host.sdk.assert_not_called()
 
 
-def fake_sdk(host, *, error=None):
+def fake_sdk(host, *, error=None, rejected=None):
     host.credit.side_effect = None
     requests = []
 
@@ -177,6 +177,10 @@ def fake_sdk(host, *, error=None):
         requests.append((role, review, kw['model'], arguments))
         if role == error and not review:
             raise APIConnectionError(request=httpx.Request('POST', 'https://openrouter.ai/'))
+        if rejected and not review:
+            request = httpx.Request('POST', 'https://openrouter.ai/api/v1/chat/completions')
+            cls = {401: AuthenticationError, 403: PermissionDeniedError}.get(rejected, APIStatusError)
+            raise cls('private-response-marker', response=httpx.Response(rejected, request=request), body=None)
         output = ({'valid': True, 'issues': [], 'checks': {
             check: {'status': 'supported', 'observation': 'Offline test review.'} for check in CHECKS
         }} if review else await MockProvider().generate(role, [], schema))
@@ -259,3 +263,63 @@ def test_hosted_slot_is_single_use_and_serialized(host, monkeypatch):
             pytest.fail('Live cooldown bypassed')
     host.credit.assert_not_called()
     host.sdk.assert_not_called()
+
+
+@pytest.mark.parametrize('http_code,issue', [(401, 'authentication_error'), (402, 'provider_credit_error'),
+                                            (403, 'provider_permission_error')])
+def test_provider_dispatch_failures_are_distinct_and_safe(host, http_code, issue):
+    requests = fake_sdk(host, rejected=http_code)
+    app = log_in()
+    mode(app, 'Live execution')
+    result = submit(app)
+    issues = {item['code'] for record in result['validations'].values() for item in record['issues']}
+    assert result['execution_state'] == 'FAILED' and issue in issues
+    assert result['judges'] == {}
+    assert len(requests) <= 3 and all(not review and role in ADVOCATES for role, review, _, _ in requests)
+    assert 'private-response-marker' not in json.dumps(result)
+
+
+def test_invalid_legacy_permit_and_hosted_session_are_distinct(host, monkeypatch):
+    with pytest.raises(PermissionError, match='Course access is not active'):
+        with safety.execution_slot(True, INSTRUCTOR, confirmed=True):
+            pytest.fail('Unauthenticated session obtained a permit')
+    with pytest.raises(PermissionError, match='fresh instructor authorization'):
+        safety.consume_hosted_start()
+    monkeypatch.delenv('TRIBUNAL_INSTRUCTOR_CODE')
+    monkeypatch.setenv('TRIBUNAL_LIVE_PERMIT', str(host.directory / 'missing'))
+    with pytest.raises(PermissionError, match='permit is missing, invalid or already used'):
+        with safety.execution_slot(True, INSTRUCTOR, course_access=True, confirmed=True):
+            pytest.fail('Invalid legacy permit was accepted')
+    host.credit.assert_not_called()
+    host.sdk.assert_not_called()
+
+
+def test_results_toolbar_retains_tab_and_fresh_ai_result(host, monkeypatch, test_panels):
+    for version in ('v1', 'v2'):
+        mount(host.directory, monkeypatch, version, test_panels[version])
+    calls = fake_sdk(host)
+    app = log_in()
+    button(app, 'Explore offline demonstration').click().run()
+    assert any('Not evaluated — offline demonstration' in c.value for c in app.caption)
+    mode(app, 'Live execution')
+    fresh = submit(app)
+    assert fresh['execution_state'] == 'COMPLETED'
+    for page in ('Arguments', 'Judgments', 'Evaluation and audit'):
+        app.radio(key='tribunal_page').set_value(page).run()
+        assert not any(widget.label in ('Tribunal version', 'How to run') for widget in app.selectbox)
+        for version in ('v1', 'v2'):
+            button(app, f'View {version.upper()} Results').click().run()
+            assert app.radio(key='tribunal_page').value == page
+            assert app.session_state['run_data'] == test_panels[version]
+            assert any('Previous AI run' in c.value and 'Accepted by reviewer' in c.value for c in app.caption)
+            restore = button(app, 'Return to Fresh Result')
+            assert not restore.disabled
+            restore.click().run()
+            assert app.radio(key='tribunal_page').value == page
+            assert app.session_state['run_data']['run_id'] == fresh['run_id']
+            assert any('Fresh live execution' in c.value for c in app.caption)
+    button(app, 'Start New Tribunal').click().run()
+    assert app.radio(key='tribunal_page').value == 'The case'
+    assert app.selectbox(key='tribunal_version')
+    assert app.session_state['run_data']['run_id'] == fresh['run_id']
+    assert host.credit.call_count == 1 and len(calls) == 14

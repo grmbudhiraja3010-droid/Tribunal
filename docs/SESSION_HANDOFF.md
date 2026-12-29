@@ -1,6 +1,9 @@
 # Tribunal handoff · 29 December 2026
 
-**Current · [Iteration 14](iterations/14-protected-live-execution.md) · existing Render service update pending.**
+**Current · [Iteration 15](iterations/15-final-usability-and-live-fix.md) · existing Render service update pending.**
+Plan `1bf119d` followed `ad68b9a`. The owner-reported live failure is unconfirmed; a non-admin inference key can pass `/key` and fail `/credits`. Use the [hosted key instructions](DEPLOYMENT.md#protected-instructor-live-access); no management key or balance-check fallback. Result switching is independent of future run setup and preserves the fresh session panel. No real provider calls or deployment in this turn.
+
+**Previous · [Iteration 14](iterations/14-protected-live-execution.md).**
 Clean owner plan `fee209a`. Preserve `runs/tribunal-assets.json` and the new `runs/deployment/v1-snapshot.json` and `runs/deployment/v2-snapshot.json` privately. Upload only with rights, then verify both previous-result buttons in the existing service. Enable paid access only after confirming the shared OpenRouter key and account controls in the [runbook](DEPLOYMENT.md#protected-instructor-live-access). No new provider calls; hosted live tests were mocked. Verify the actual deployed revision, instructor access and provider behavior separately.
 
 **Previous · [Iteration 13](iterations/13-submission-readiness.md).**

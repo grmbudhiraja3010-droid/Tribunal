@@ -5,7 +5,7 @@ import random
 import time
 import httpx
 from jsonschema import Draft202012Validator
-from openai import AsyncOpenAI, APIConnectionError, APITimeoutError, RateLimitError, InternalServerError, AuthenticationError, PermissionDeniedError
+from openai import AsyncOpenAI, APIConnectionError, APITimeoutError, APIStatusError, RateLimitError, InternalServerError
 from .errors import ModelOutputError, RequestBudgetExceeded
 from .routing import model_identity
 from .result_integrity import parse_json
@@ -134,9 +134,6 @@ class OpenRouterProvider:
                     return result
                 except (IndexError, AttributeError) as exc:
                     raise ModelOutputError('Model returned no usable content') from exc
-            except (AuthenticationError, PermissionDeniedError):
-                self.billing_blocked = True
-                raise
             except (APIConnectionError, APITimeoutError, RateLimitError, InternalServerError):
                 if schema:
                     # No receipt: a retry could pay twice for the same generation.
@@ -144,6 +141,9 @@ class OpenRouterProvider:
                     raise
                 if attempt == 2:
                     raise
+            except APIStatusError:
+                self.billing_blocked = True
+                raise
             finally:
                 if schema and (call['cost_usd'] is None or call['cost_usd'] > estimate
                                or 'input_tokens' not in call or 'output_tokens' not in call):

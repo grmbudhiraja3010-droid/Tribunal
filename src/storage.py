@@ -110,7 +110,8 @@ def verify_artifacts(directory, data):
             if raw is None:
                 # No response file is expected only for a documented provider failure.
                 allowed = {"malformed_model_output", "authentication_error", "transport_error",
-                           "request_budget_exhausted", "execution_error"}
+                           "request_budget_exhausted", "execution_error", "provider_request_rejected",
+                           "provider_credit_error", "provider_permission_error", "provider_error"}
                 if not validation["issues"] or any(i["code"] not in allowed for i in validation["issues"]):
                     raise ValueError("Missing recorded attempt")
             elif "response" not in raw or not isinstance(raw["request_hash"], str):

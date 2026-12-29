@@ -72,10 +72,12 @@ def test_retained_upload_never_replaces_new_execution(app, tmp_path, failed, sta
     active = execute(tmp_path, failed)
     message = active["error"] or "New run completed"
     with patch.object(ds, "try_run_backend_tribunal", return_value=(active, message)) as wrapper:
+        click(app, "Start New Tribunal")
         click(app, "Explore offline demonstration")
         assert wrapper.call_count == 1
         assert app.session_state["run_data"]["run_id"] == active["run_id"]
         assert app.session_state["run_data"]["execution_state"] == state
+        navigate(app, 4)
         assert sum("VERDICT:" in m.value for m in app.markdown) == count
         for page in (1, 2, 3, 5, 6, 7, 4):
             navigate(app, page)
@@ -240,12 +242,14 @@ def test_retained_upload_with_real_windows_failure_and_downloads(tmp_path, monke
         return original(source, target)
 
     with patch.object(Path, "replace", hold_reader):
+        click(at, "Start New Tribunal")
         click(at, "Explore offline demonstration")
     assert 1 < len(denied) <= 6 and set(denied) <= {5, 32, 33}
     failed = at.session_state["run_data"]
     assert failed["execution_state"] == "FAILED"
     assert failed["run_id"] != old["run_id"]
     assert "storage" in failed["error"].lower() and "manifest.json" in failed["error"]
+    navigate(at, 4)
     assert not any("VERDICT:" in m.value for m in at.markdown)
     with patch.object(st, "download_button", wraps=st.download_button) as buttons:
         navigate(at, 7)

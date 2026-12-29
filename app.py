@@ -15,9 +15,9 @@ from ui import data_service as service
 from ui.asset_loader import load_asset_pack
 from ui.guide import how_to_use
 from ui.historical import load_deployment_snapshot
-from ui.pages.review import arguments, judgments, audit, copy, GUIDANCE
-from ui.safety import (DEPLOYMENT_SOURCE, download, ensure_safe, execution_slot, export_snapshot,
-                       hosted, hosted_live_settings, live_available, uploaded_json)
+from ui.pages.review import arguments, judgments, audit, copy, evaluation_summary, GUIDANCE
+from ui.safety import (DEPLOYMENT_SOURCE, LiveConfigurationError, download, ensure_safe, execution_slot,
+                       export_snapshot, hosted, hosted_live_settings, live_unavailable_reason, uploaded_json)
 from ui.theme import get_judicial_css, safe_text
 
 PAGES = ('The case', 'Arguments', 'Judgments', 'Evaluation and audit')
@@ -36,7 +36,7 @@ def result_label(started_at, version, mode, execution_state, *, historical=False
             pass
     return ' · '.join((
         date, {'v1': 'Version 1', 'v2': 'Version 2'}.get(version, 'Version unavailable'),
-        {'live': 'Previous AI run' if historical else LIVE, 'mock': DEMO}.get(mode, 'Mode unavailable'),
+        {'live': 'Previous AI run' if historical else 'Fresh live execution', 'mock': DEMO}.get(mode, 'Mode unavailable'),
         {'COMPLETED': 'Completed', 'PARTIAL_FAILURE': 'Partially completed',
          'FAILED': 'Failed', 'PENDING': 'Unfinished', 'RUNNING': 'Unfinished'}.get(execution_state, 'Status unavailable'),
     ))
@@ -69,7 +69,9 @@ def gate():
 
 
 def setup():
-    st.subheader('Run a tribunal')
+    st.subheader('Start a new tribunal')
+    st.caption('These controls configure your next run. Reviewers can generate a fresh AI panel with '
+               '**Live execution**, or use the free **Explore offline demonstration**.')
     valid, sheet = True, None
     source = st.radio('Charge sheet', ['Use the included charge sheet', 'Upload a charge sheet'],
                       label_visibility='collapsed')
@@ -91,10 +93,12 @@ def setup():
             st.caption('Download and upload the unchanged charge sheet to continue.')
     version = st.selectbox('Tribunal version', ('v1', 'v2'), key='tribunal_version',
                            format_func=lambda v: 'V1 · One shared model' if v == 'v1' else 'V2 · Seven distinct models')
-    live_allowed = live_available()
-    mode = st.selectbox('How to run', (DEMO, LIVE)) if live_allowed else DEMO
-    if hosted() and not live_allowed:
-        st.caption('Live execution is unavailable. Previous AI results and the offline demonstration do not need credits.')
+    unavailable = live_unavailable_reason()
+    mode = st.selectbox('How to run', (DEMO, LIVE)) if unavailable is None else DEMO
+    if unavailable:
+        st.caption('Live execution is unavailable. You can still view previous AI results or explore the offline demonstration.')
+        with st.expander('Live setup diagnostics'):
+            st.write(unavailable)
     live = mode == LIVE
     semantic = live
     if live and not hosted():
@@ -107,6 +111,9 @@ def setup():
             if settings.max_cost_usd > .50:
                 raise ValueError('Limit')
             st.warning(f'New paid run · local spending limit USD {settings.max_cost_usd:.2f}. Provider billing may differ.')
+        except LiveConfigurationError as exc:
+            valid = False
+            st.error(str(exc))
         except (OSError, ValueError):
             valid = False
             st.error('Live configuration unavailable. Check the server key, assigned models and spending limit (up to USD 0.50).')
@@ -140,6 +147,7 @@ def setup():
     target = 'live' if live else 'mock'
     state.run_data = service.make_failed_run_payload(target, 'Execution interrupted. Check receipts before trying again.')
     state.run_source_label = 'New execution'
+    state.active_attempt = {'version': version, 'started_at': datetime.now(timezone.utc).isoformat()}
     state.run_notice = ''
     bar = st.progress(0, 'Checking the record and seven profiles…')
 
@@ -163,29 +171,54 @@ def setup():
         state.is_running_tribunal = False
         state.run_source_label = 'Backend Run: ' + state.run_data['run_id']
         bar.empty()
+    if live and state.run_data.get('execution_state') in ('COMPLETED', 'PARTIAL_FAILURE'):
+        state.fresh_result = state.run_data
     return True
 
 
-def previous_ai_results():
-    st.subheader('View Previous AI Results')
-    st.caption('Open an earlier AI panel. Viewing it uses no credits.')
-    for version, label in (('v1', 'View V1 Results — Single-model Tribunal'),
-                           ('v2', 'View V2 Results — Seven-model Tribunal')):
-        if st.button(label, width='stretch', key=f'previous_{version}'):
-            try:
-                data = load_deployment_snapshot(version)
-            except ValueError as exc:
-                st.warning(str(exc))
-                return False
-            st.session_state.run_data = data
-            st.session_state.run_source_label = DEPLOYMENT_SOURCE
-            st.session_state.run_notice = ''
-            return True
-    return False
+def select_result(data, source):
+    state = st.session_state
+    state.run_data = data
+    state.run_source_label = source
+    state.run_notice = ''
+    state.active_attempt = {}
+
+
+def open_previous(version):
+    try:
+        select_result(load_deployment_snapshot(version), DEPLOYMENT_SOURCE)
+    except ValueError as exc:
+        st.warning(str(exc))
+
+
+def go_to_case():
+    st.session_state.tribunal_page = PAGES[0]
+
+
+def result_controls(*, toolbar=False):
+    state = st.session_state
+    fresh = state.get('fresh_result')
+    source = f"Backend Run: {fresh['run_id']}" if fresh else None
+    if toolbar:
+        columns = st.columns(4 if fresh is not None else 3)
+    else:
+        st.subheader('View Previous AI Results')
+        st.caption('Open an earlier genuine AI panel. Viewing it uses no credits.')
+        columns = [st, st]
+    for index, (version, panel) in enumerate((('v1', 'Single-model Tribunal'), ('v2', 'Seven-model Tribunal'))):
+        label = f'View {version.upper()} Results'
+        if not toolbar:
+            label += ' — ' + panel
+        if columns[index].button(label, width='stretch', key=f'previous_{version}'):
+            open_previous(version)
+    if toolbar:
+        columns[2].button('Start New Tribunal', width='stretch', on_click=go_to_case)
+    if fresh is not None and (columns[3] if toolbar else st).button(
+            'Return to Fresh Result', width='stretch', disabled=state.run_source_label == source):
+        select_result(fresh, source)
 
 
 def inspect_files():
-    state = st.session_state
     selected = None
     with st.expander('Review previous results'):
         st.write('Open a saved result without starting a new run. A file can show earlier work but cannot prove where it came from.')
@@ -193,7 +226,8 @@ def inspect_files():
             excluded, summaries = [], {}
             files = service.discover_run_files(finalized_only=True, excluded=excluded, summaries=summaries)
             if files:
-                path = st.selectbox('Saved on this computer', files, format_func=lambda f: result_label(*summaries[f]))
+                path = st.selectbox('Saved on this computer', files,
+                                    format_func=lambda f: result_label(*summaries[f], historical=True))
                 if st.button('Load Selected Run'):
                     try:
                         selected = service.load_json_file(path)
@@ -222,9 +256,7 @@ def inspect_files():
                 if not service.validate_result_input(selected)[0]:
                     raise ValueError
                 ensure_safe(export_snapshot(selected))
-                state.run_data = selected
-                state.run_source_label = label
-                state.run_notice = ''
+                select_result(selected, label)
             except (ValueError, TypeError, RecursionError):
                 st.error('Choose a consistent result.json without private content. Submit charge sheets under The case. Active view unchanged.')
 
@@ -253,8 +285,12 @@ def active():
         st.info('UNVERIFIED RESULT FILE · Historical inspection. Mode and origin are unauthenticated.')
     if previous:
         st.info('Previous genuine AI run · Deployment snapshot checksum verified. Viewing uses no credits. The checksum verifies the configured file; it does not independently prove origin.')
-    st.caption('Displayed run · ' + result_label(data['audit'].get('started_at'), data['audit'].get('version'),
-                                                  data['mode'], data.get('execution_state'), historical=inspected or previous))
+    attempt = state.get('active_attempt', {})
+    audit_meta = data['audit']
+    label = result_label(audit_meta.get('started_at') or attempt.get('started_at'),
+                         audit_meta.get('version') or attempt.get('version'),
+                         data['mode'], data.get('execution_state'), historical=inspected or previous)
+    st.caption(f'Displayed run · {label} · Evaluation: {evaluation_summary(data)}')
     if data.get('status') != 'completed':
         prefix = 'Partial failure' if data.get('judges') else 'Execution failed'
         # A file's claimed error is untrusted text, never render embedded Markdown.
@@ -300,7 +336,7 @@ def main():
     state.setdefault('epoch', 0)
     state.setdefault('is_running_tribunal', False)
     with st.container(key='nav'):
-        page = st.radio('Navigation', PAGES, horizontal=True, label_visibility='collapsed')
+        page = st.radio('Navigation', PAGES, horizontal=True, label_visibility='collapsed', key='tribunal_page')
     display = st.empty()
     if page == PAGES[0]:
         how_to_use()
@@ -313,14 +349,11 @@ def main():
                 copy(pack.case_fields['What happened'])
                 st.write('Read four arguments, then compare three independent judgments. The final assessment belongs to you.')
             with right, st.container(key='setup'):
-                if previous_ai_results():
+                result_controls()
+                if setup():
                     st.rerun()
-                started = setup()
     else:
-        with st.expander('Set up a new tribunal'):
-            started = setup()
-    if started:
-        st.rerun()
+        result_controls(toolbar=True)
     inspect_files()
     if page == PAGES[0]:
         with st.expander('Agreed evidence · F11–F18'):

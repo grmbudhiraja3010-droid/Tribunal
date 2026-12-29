@@ -6,25 +6,25 @@ Tribunal asks whether Jon Snow’s decision was justified given what he could re
 
 1. On **The case**, read **The decision**. Under **View Previous AI Results**, click **View V1 Results — Single-model Tribunal**.
 2. Check the original date and version under **Displayed run**. Open **Arguments**, then **Judgments**, then **Evaluation and audit** for checks and downloads.
-3. Return to **The case** and click **View V2 Results — Seven-model Tribunal**. Repeat the same review. Both panels are genuine previous executions prepared by the owner. The app checks file integrity against the configured checksum. Viewing uses no credits or instructor code, and the app can reread both files after a restart when the deployed secret files are preserved.
+3. Click **View V1 Results** or **View V2 Results** from any results tab; you stay on that tab. Both are genuine owner-prepared runs, checked against the configured checksums. Viewing needs no credits or instructor code. **Return to Fresh Result** restores your latest completed or partial live panel in this session.
 
 ## B. Generate a fresh AI result
 
 1. On **The case**, choose the included sheet or submit the unchanged template. Under **Tribunal version**, choose **V1 · One shared model** or **V2 · Seven distinct models**. The case, roles, checks and judging sequence are identical; only the seven participant assignments differ.
 2. Choose **Live execution** under **How to run**. Review the displayed local USD limit, enter **Instructor access code**, check **I authorize this paid run**, and click **Run Tribunal** once. The instructor code is separate from the course access code. A live run can incur charges even if it fails.
-3. The app checks provider allowance and reports progress as advocate and judge roles finish. Keep the page open. After review, open **Evaluation and audit** and download **Run Snapshot (.json)** before closing. For the other version, return to **The case**, change **Tribunal version** and authorize separately after the cooldown.
+3. The app checks provider allowance and reports progress as advocate and judge roles finish. Keep the page open. Download **Run Snapshot (.json)** under **Evaluation and audit** before closing. For the other version, use **Start New Tribunal** to return to **The case** and authorize separately after the cooldown.
 
 ## C. Explore the offline demonstration
 
 1. On **The case**, choose **Use the included charge sheet** and select **Tribunal version**.
 2. Select **Offline demonstration** if **How to run** is visible. Click **Explore offline demonstration**.
-3. Follow **Arguments**, **Judgments** and **Evaluation and audit**. The banner labels the fixed example outputs. This workflow is free and does not measure live model behavior.
+3. Follow **Arguments**, **Judgments** and **Evaluation and audit**. Fixed example outputs show **Not evaluated — offline demonstration**. This workflow is free and does not measure live model behavior.
 
 ## The case
 
 Expand **Agreed evidence · F11–F18** for the facts and what they do not establish, and **Open questions and evidence rules** for what is disputed. These are the only active factual sources. To submit input yourself, choose **Upload a charge sheet**, click **Download charge sheet (.json)** and upload the unedited file (up to 64 KB). Differences in JSON formatting or key order are fine; the case, wording, fields and ordered facts must match. A result snapshot is a different document and belongs under **Review previous results**.
 
-**Tribunal version** changes the next run. **Displayed run** identifies the active result’s original version and date if available. Only one result is active: selecting one of the two **View … Results** buttons, explicitly opening an uploaded result, or starting a new run changes the view. **Current execution summary** shows the number of available advocates and judges.
+Only **The case** has execution controls. **Tribunal version** changes the next run. **Displayed run** identifies the active result’s version, source, date and evaluation. Selecting a previous result, opening an upload or starting a new run changes the active view. **Current execution summary** shows the available roles.
 
 ## Arguments
 
@@ -57,6 +57,7 @@ To reopen, expand **Review previous results**, upload the authorized snapshot (u
 | Run button disabled or charge sheet rejected | Use the included sheet or download and upload the unchanged template. Wait if a run is already in progress. |
 | Previous AI panel unavailable | Ask the administrator to check the snapshot and checksum. Use a separately authorized upload or the offline demonstration meanwhile. |
 | Instructor authentication fails | Use the distinct instructor code, check authorization again and submit once. If the mode is unavailable, ask the administrator. |
+| Live execution is unavailable | Open **Live setup diagnostics** on **The case** for a configuration hint. A provider `401` indicates a rejected key. A preflight `403 /credits` means account-credit access was denied. A model-request `403` can indicate permission, policy or budget restrictions. Ask the administrator to check the [deployment instructions](DEPLOYMENT.md#protected-instructor-live-access). |
 | Participant fails or judgment is withheld | Check **Evaluation and audit**, save the eligible reports, and reconcile any charges before authorizing another run. No replacement verdict or automatic repeat is offered. |
 | Spending cannot be verified, credits are insufficient or cooldown is active | Ask the administrator to check the provider key limit and account allowance. Wait for the cooldown before a new confirmed run. Historical inspection and offline demonstrations remain available. |
 | Cold start | Allow roughly a minute for the Render service to wake, then enter the course code if prompted. Open previous results again or reopen a downloaded snapshot. |
