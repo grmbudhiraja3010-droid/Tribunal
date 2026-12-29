@@ -8,7 +8,7 @@ from typing import Any, Dict
 import streamlit as st
 
 from ui.asset_loader import ADVOCATE_ORDER, JUDGE_ORDER, AssetPack
-from ui.safety import download, export_snapshot, ensure_safe
+from ui.safety import DEPLOYMENT_SOURCE, download, export_snapshot, ensure_safe, hosted
 from ui.theme import safe_text
 from ui.data_service import (
     build_markdown_dossier,
@@ -31,10 +31,16 @@ def render_download_reports(run_data: Dict[str, Any], pack: AssetPack) -> None:
     source = str(st.session_state.get("run_source_label", ""))
     unverified = source.startswith(("Inspected Result:", "Saved Run:"))
     provenance_note = "> **UNVERIFIED SOURCE:** This report was created from an inspected file; its origin has not been authenticated.\n\n" if unverified else ""
+    if source == DEPLOYMENT_SOURCE:
+        provenance_note = "> **PREVIOUS AI RUN:** The configured deployment snapshot checksum matched. This does not independently authenticate its origin.\n\n"
+    if hosted() and source != DEPLOYMENT_SOURCE:
+        st.caption('Download any new result you want to keep before closing this session.')
     dossier_md = provenance_note + build_markdown_dossier(run_data, pack, unverified=unverified)
     snapshot = result_for_display(run_data)
     if unverified and isinstance(snapshot.get("audit"), dict):
         snapshot["audit"]["inspection_provenance"] = "unverified_file"
+    elif source == DEPLOYMENT_SOURCE:
+        snapshot["audit"]["inspection_provenance"] = "deployment_snapshot"
     run_json = json.dumps(snapshot, indent=2, ensure_ascii=False)
     val_csv = build_validation_csv(run_data)
 

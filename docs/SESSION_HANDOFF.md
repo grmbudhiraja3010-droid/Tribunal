@@ -1,7 +1,10 @@
 # Tribunal handoff · 29 December 2026
 
-**Current · [Iteration 13](iterations/13-submission-readiness.md) · owner delivery pending.**
-Public `main` at the start: plan `56d4d06`, following Iteration 12 implementation `5d6b51b`. Use the [submission checklist](iterations/13-submission-readiness.md#owner-submission-checklist) and [Render runbook](DEPLOYMENT.md). The prepared private asset bundle is `runs/tribunal-assets.json`. If approved for instructor review, send `v1-run2.json` (complete V1), `v2-run1.json` (complete V2) and optionally `v1-run1.json` (partial) from `runs/iteration12-33c8467/snapshots/` privately. Upload through **Review previous results**. The app validates shape and labels origin unverified. Check deployed access independently; D3 needs human review and D6 awaits delivery. No OpenRouter key on Render Free.
+**Current · [Iteration 14](iterations/14-protected-live-execution.md) · existing Render service update pending.**
+Clean owner plan `fee209a`. Preserve `runs/tribunal-assets.json` and the new `runs/deployment/v1-snapshot.json` and `runs/deployment/v2-snapshot.json` privately. Upload only with rights, then verify both previous-result buttons in the existing service. Enable paid access only after confirming the shared OpenRouter key and account controls in the [runbook](DEPLOYMENT.md#protected-instructor-live-access). No new provider calls; hosted live tests were mocked. Verify the actual deployed revision, instructor access and provider behavior separately.
+
+**Previous · [Iteration 13](iterations/13-submission-readiness.md).**
+Plan `56d4d06`, implementation `514c012`. Reviewer instructions and Linux startup verified locally. Historical snapshots were inspected through authorized uploads; the owner reports that the baseline is now deployed on Render Free.
 
 **Previous · [Iteration 12](verification/ITERATION_12_VERIFICATION.md) · PARTIAL.**
 Plan `33c8467`; work committed as `5d6b51b`. Preserve `runs/iteration12-33c8467/` privately: freeze, receipts, three bundles, eight reports and four snapshots (including a copy of the historical failed result). USD 0.439755880 reconciled. Paid activity remains closed.

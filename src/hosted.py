@@ -1,4 +1,4 @@
-"""Prepare a private offline Streamlit demonstration on an ephemeral host."""
+"""Prepare the private Streamlit application on an ephemeral host."""
 import base64
 import hashlib
 import json
@@ -66,13 +66,16 @@ def configure():
     env = os.environ
     port = int(env.get('PORT', '10000'))
     code = env.get('TRIBUNAL_ACCESS_CODE', '')
+    allow_live = env.get('TRIBUNAL_ALLOW_LIVE', '0')
     if (not 1 <= port <= 65535 or len(code.strip()) < 32
             or env.get('TRIBUNAL_HOSTED', '1') != '1'
-            or env.get('TRIBUNAL_ALLOW_LIVE', '0') != '0'
-            or any(env.get(key) for key in ('OPENROUTER_API_KEY', 'OPENAI_API_KEY',
-                                           'TRIBUNAL_LIVE_PERMIT', 'TRIBUNAL_LIVE_CODE'))):
+            or allow_live not in ('0', '1')
+            or any(env.get(key) for key in ('OPENAI_API_KEY', 'TRIBUNAL_LIVE_PERMIT', 'TRIBUNAL_LIVE_CODE'))):
         raise ValueError
-    env.update(TRIBUNAL_HOSTED='1', TRIBUNAL_ALLOW_LIVE='0', PYTHON_DOTENV_DISABLED='1',
+    if allow_live == '0':
+        env.pop('OPENROUTER_API_KEY', None)
+    env.setdefault('MAX_CONCURRENCY', '3')
+    env.update(TRIBUNAL_HOSTED='1', TRIBUNAL_ALLOW_LIVE=allow_live, PYTHON_DOTENV_DISABLED='1',
                RUNS_DIR=tempfile.mkdtemp(prefix='tribunal-'))
     return [sys.executable, '-m', 'streamlit', 'run', 'app.py', '--server.address=0.0.0.0',
             f'--server.port={port}', '--server.headless=true', '--server.fileWatcherType=none',
@@ -93,7 +96,7 @@ def main():
         if sys.argv[1:]:
             raise ValueError
         failure = ('Check PORT, temporary storage and a random TRIBUNAL_ACCESS_CODE (32+ characters). '
-                   'Use hosted offline settings only; remove API keys and live authorization.')
+                   'Use TRIBUNAL_ALLOW_LIVE=0 or 1. Remove the legacy permit settings and OPENAI_API_KEY.')
         command = configure()
         failure = 'Check the private tribunal-assets.json secret file, TRIBUNAL_ASSET_SHA256 and clean checkout.'
         directory = Path(os.getenv('TRIBUNAL_SECRET_DIR', '/etc/secrets'))

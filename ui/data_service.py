@@ -16,6 +16,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from src.result_integrity import check_result, eligible
 from src.storage import StorageError, load_stored_result, read_json
 from ui.asset_loader import ADVOCATE_ORDER, JUDGE_ORDER, VALID_EVIDENCE_IDS, AssetPack
+from ui.safety import consume_hosted_start, hosted, hosted_live_settings
 
 ALLOWED_RUN_STATUSES = ("completed", "incomplete", "failed")
 ALLOWED_EXECUTION_STATES = ("PENDING", "RUNNING", "COMPLETED", "PARTIAL_FAILURE", "FAILED")
@@ -254,6 +255,13 @@ def try_run_backend_tribunal(
         msg = "Semantic review cannot be enabled in mock mode."
         return make_failed_run_payload(mode, msg), msg
 
+    hosted_paid = mode == "live" and hosted()
+    if hosted_paid:
+        try:
+            consume_hosted_start()
+        except PermissionError as exc:
+            return make_failed_run_payload(mode, str(exc)), str(exc)
+
     if charge_sheet is not None:
         valid_cs, cs_msg, _ = validate_charge_sheet_input(charge_sheet)
         if not valid_cs:
@@ -280,7 +288,7 @@ def try_run_backend_tribunal(
             cfg_mod = importlib.import_module(mod_name)
             cls = getattr(cfg_mod, cls_name, None)
             if cls is not None:
-                settings_obj = cls(
+                settings_obj = hosted_live_settings(version) if hosted_paid else cls(
                     mode=mode,
                     version=version,
                     semantic_review=semantic_review,
@@ -296,6 +304,13 @@ def try_run_backend_tribunal(
 
     if settings_obj is None:
         settings_obj = {"mode": mode, "semantic_review": semantic_review}
+
+    if hosted_paid:
+        from src.hosted_credit import require_credits
+        try:
+            require_credits(settings_obj)
+        except PermissionError as exc:
+            return make_failed_run_payload(mode, str(exc)), str(exc)
 
     try:
         coro = run_tribunal_fn(settings_obj, provider=provider, charge_sheet=charge_sheet,

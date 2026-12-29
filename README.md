@@ -4,23 +4,34 @@ Tribunal helps a student assess whether Jon Snow’s decision was justified give
 
 ## Application access
 
-**Deployment pending.** No public app URL has been verified. For review, obtain the deployment link, course access code and authorized V1 and V2 **Run Snapshot (.json)** files privately from the owner. The Render configuration supports offline demonstration and historical inspection, with no paid model access. The source repository contains neither the private case pack nor the live snapshots.
+Use the existing Render URL and **Course access code** supplied privately by the owner. After the owner deploys the update and provisions the two snapshots, the app offers previous AI results and free demonstrations. Fresh execution requires a separate **Instructor access code**. The public source contains neither the private case nor the snapshots.
 
 ## Quick start
 
-1. Open the supplied app link and enter the course access code. On **The case**, read the decision and expand **Agreed evidence · F11–F18**.
-2. To submit the agreed input yourself, select **Upload a charge sheet**, click **Download charge sheet (.json)** and upload that file unchanged. You can also use the included sheet. The app rejects an altered or different case.
-3. Choose **V1** or **V2** under **Tribunal version**, then click **Explore offline demonstration**. This runs the workflow with fixed example outputs. It makes no model calls.
-4. To inspect genuine previous AI work, expand **Review previous results**, upload the owner’s V1 **Run Snapshot (.json)** and click **Inspect Uploaded Result**. Review its arguments and judgments, then repeat with the V2 file. Uploading replaces the active view and makes no model calls. The app labels uploaded files **Unverified Result File** because it cannot authenticate who generated them.
+Enter the **Course access code**, click **Enter Tribunal**, and open **How to use** on **The case**. Start with a previous panel, then try a free demonstration.
+
+**A. View previous AI results — no credits**
+1. Under **View Previous AI Results**, click **View V1 Results — Single-model Tribunal**.
+2. Open **Arguments**, **Judgments** and **Evaluation and audit**. Check the original date and version under **Displayed run**.
+3. Return to **The case** and click **View V2 Results — Seven-model Tribunal**.
+
+**B. Generate a fresh AI result — instructor only, paid**
+1. On **The case**, choose the included charge sheet or submit the unchanged template. Choose **Tribunal version**.
+2. Under **How to run**, choose **Live execution**. Review the spending limit, enter **Instructor access code**, check **I authorize this paid run**, and click **Run Tribunal** once.
+3. Wait for advocacy and judging, then download **Run Snapshot (.json)** under **Evaluation and audit**. Authorize each new run separately.
+
+**C. Explore the offline demonstration — no credits**
+1. On **The case**, choose the included charge sheet and select **Tribunal version**. Choose **Offline demonstration** if **How to run** is shown.
+2. Click **Explore offline demonstration**. Follow **Arguments**, **Judgments** and **Evaluation and audit**. These are fixed examples.
 
 ## UI walkthrough
 
 | Section | What to look for |
 |---|---|
-| **The case** | The agreed input, what each fact supports and what remains disputed. The displayed run identifies the version, state and source; the selector stages the next execution. |
-| **Arguments** | Two defense and two prosecution submissions; expand the evidence and read the strongest challenge, reply and doubt. |
-| **Judgments** | **Duty and Right**, **Harm and Liberty**, and **Power and Responsibility**. Compare their reasoning and what could reverse each ruling. A failed role has no verdict. |
-| **Evaluation and audit** | Review status, attempts, model assignments and receipts when available. Download **Full Dossier (.md)**, **Run Snapshot (.json)** or a separate judge report. Save files before closing the session. |
+| **The case** | Read the decision, **Agreed evidence · F11–F18** and **Open questions and evidence rules**. Choose **Use the included charge sheet** or **Upload a charge sheet** → **Download charge sheet (.json)**, then upload it unchanged (up to 64 KB). Altered facts or different cases are rejected. The version selector stages the next run. |
+| **Arguments** | Expand each name: Jon Snow and Tyrion Lannister for the defense; Daenerys Targaryen and Grey Worm for the prosecution. Read position, reasons, cited evidence, objections, replies, doubts and closings. Incomplete advocacy can block judging. |
+| **Judgments** | Compare **Duty and Right** (Kant), **Harm and Liberty** (Mill), and **Power and Responsibility** (Arendt). Check the evidence, objection and reversal condition for each independent opinion. A withheld judge has no verdict. You make the final assessment. |
+| **Evaluation and audit** | Check execution status, model assignments, structure and evidence checks, model review, referrals, repairs, elapsed time, tokens and charges when measured. Download **Full Dossier (.md)**, **Run Snapshot (.json)** or a separate **Independent Judge Rulings** report before leaving. |
 
 The screenshots show the real interface with a fictional bridge case to protect the course record.
 
@@ -28,7 +39,7 @@ The screenshots show the real interface with a fictional bridge case to protect 
 
 ![Judgments: three separate ethical opinions about the fictional bridge closure](docs/images/tribunal-judgments.png)
 
-See the [user guide](docs/USER_GUIDE.md) for error recovery and report details.
+A missing previous panel, rejected instructor code or insufficient credits leaves the offline workflow available. Ask the administrator to check provisioning or allowance. If the host is waking, wait for the app to load. To reopen an authorized download, use **Review previous results** → **Inspect Uploaded Result**. It is labeled **Unverified Result File**. See the [detailed user guide](docs/USER_GUIDE.md#troubleshooting) for recovery and failure messages.
 
 ## V1 versus V2
 
@@ -94,11 +105,11 @@ $env:RUNS_DIR = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
 .\.venv\Scripts\python.exe main.py --mode mock --version v2
 ```
 
-To verify an existing local bundle without model calls, use `main.py --inspect-run DIRECTORY`. Keep the original records private. See [verification](docs/iterations/13-submission-readiness.md#execution-and-verification).
+To verify an existing local bundle without model calls, use `main.py --inspect-run DIRECTORY`. Keep original records private. See [Iteration 14 checks](docs/iterations/14-protected-live-execution.md#execution-and-verification).
 
 ## Deployment
 
-The [Render runbook](docs/DEPLOYMENT.md) covers build and start commands, private provisioning, health, browser verification and rollback. The Free plan loses local files on restart and has cold starts. The owner must confirm rights and instructor access before using it.
+The [Render runbook](docs/DEPLOYMENT.md) explains how to update the existing service, keep the previous panels mounted as private secret files, configure separate instructor access and verify the update. The Free plan loses temporary runs on restart and has cold starts.
 
 ## Engineering audit trail
 
@@ -108,6 +119,6 @@ OpenCode continued earlier work by Codex and Antigravity. The audit identifies w
 
 ## Known limitations
 
-- The app handles one agreed case and requires authorized private assets. Hosted access and instructor acceptance still need verification.
+- The app handles one agreed case and requires authorized private assets. The Iteration 14 release and actual hosted paid execution still require owner verification.
 - Genuine completed results contain unsupported forecasts, attribution errors and institutional assumptions. See the [findings](docs/verification/ITERATION_12_VERIFICATION.md#requirement-review) before drawing conclusions.
-- Hosted inspection does not generate new AI responses or authenticate uploaded files. Downloads include authorized case content and must stay private.
+- Snapshot checksums verify configured file integrity. Uploaded files remain unauthenticated. Server-side provider limits protect the shared key; the app’s reservations and cooldown do not coordinate with other machines or persist across restarts. Downloads include course content and must stay private.

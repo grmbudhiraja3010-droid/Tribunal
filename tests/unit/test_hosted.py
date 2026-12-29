@@ -29,8 +29,8 @@ def service(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize('key,value', [
     ('PORT', '65536'), ('PORT', 'invalid'), ('TRIBUNAL_ACCESS_CODE', 'weak'),
-    ('TRIBUNAL_HOSTED', '0'), ('TRIBUNAL_ALLOW_LIVE', '1'),
-    ('OPENROUTER_API_KEY', 'synthetic'), ('TRIBUNAL_LIVE_PERMIT', '/tmp/permit'),
+    ('TRIBUNAL_HOSTED', '0'), ('TRIBUNAL_ALLOW_LIVE', '2'),
+    ('OPENAI_API_KEY', 'synthetic'), ('TRIBUNAL_LIVE_PERMIT', '/tmp/permit'),
 ])
 def test_invalid_host_settings(service, monkeypatch, key, value):
     monkeypatch.setenv(key, value)
@@ -72,6 +72,7 @@ def test_missing_or_invalid_secret(service, monkeypatch):
 
 
 def test_host_command_is_offline(service, monkeypatch):
+    monkeypatch.setenv('OPENROUTER_API_KEY', 'unused-offline')
     service.write_bytes(hosted.encode(evidence.ROOT / 'assets'))
     monkeypatch.setenv('TRIBUNAL_ASSET_SHA256', hashlib.sha256(service.read_bytes()).hexdigest())
     launched = []
@@ -84,9 +85,21 @@ def test_host_command_is_offline(service, monkeypatch):
     assert os.environ['TRIBUNAL_HOSTED'] == os.environ['PYTHON_DOTENV_DISABLED'] == '1'
     assert Path(os.environ['RUNS_DIR']).is_absolute()
     assert not live_available()
+    assert 'OPENROUTER_API_KEY' not in os.environ
     with pytest.raises(PermissionError), execution_slot(True, 'invalid'):
         pytest.fail('Unauthorized paid execution')
     with pytest.raises(ValueError, match='OPENROUTER_API_KEY'):
         Settings.from_env('live', True, 'v2')
     assert (evidence.ROOT / 'requirements-render.txt').read_text().splitlines()[:2] == [
         '-r requirements.txt', '-r requirements-ui.txt']
+
+
+def test_host_command_preserves_optional_live_settings(service, monkeypatch):
+    monkeypatch.setenv('TRIBUNAL_ALLOW_LIVE', '1')
+    monkeypatch.setenv('OPENROUTER_API_KEY', 'synthetic')
+    monkeypatch.setenv('TRIBUNAL_INSTRUCTOR_CODE', 'i' * 40)
+    command = hosted.configure()
+    assert '--server.port=17219' in command
+    assert os.environ['TRIBUNAL_ALLOW_LIVE'] == '1'
+    assert os.environ['OPENROUTER_API_KEY'] == 'synthetic'
+    assert 'synthetic' not in ' '.join(command)

@@ -47,6 +47,12 @@ class OpenRouterProvider:
                 'reported_plus_reserved_usd': round(self.committed_usd, 10), 'calls': list(self.calls)}
 
     async def generate(self, role, messages, schema, evaluator=False):
+        # Wait for a dispatch slot before reserving. A queued request must see
+        # any billing hold raised by the previously finished request.
+        async with self.semaphore:
+            return await self._generate(role, messages, schema, evaluator)
+
+    async def _generate(self, role, messages, schema, evaluator):
         model = self.settings.evaluator_model if evaluator else self.settings.participant_models[role]
         # USD per million tokens. Use bytes plus overhead for a conservative local
         # estimate. An unknown charge keeps its reservation, even after timeout.
@@ -78,13 +84,12 @@ class OpenRouterProvider:
                         'transport_attempt': attempt + 1}
                 self.calls.append(call)
             try:
-                async with self.semaphore:
-                    started = time.monotonic()
-                    response = await self.client.chat.completions.create(
-                        model=model,
-                        messages=messages, response_format={'type': 'json_schema', 'json_schema': {'name': 'tribunal_output', 'strict': True, 'schema': schema}},
-                        extra_body=options,
-                        **output_limit(model, self.settings.max_output_tokens))
+                started = time.monotonic()
+                response = await self.client.chat.completions.create(
+                    model=model,
+                    messages=messages, response_format={'type': 'json_schema', 'json_schema': {'name': 'tribunal_output', 'strict': True, 'schema': schema}},
+                    extra_body=options,
+                    **output_limit(model, self.settings.max_output_tokens))
                 call['elapsed_seconds'] = round(time.monotonic() - started, 3)
                 usage = getattr(response, 'usage', None)
                 reasoning = getattr(getattr(usage, 'completion_tokens_details', None), 'reasoning_tokens', None)

@@ -1,6 +1,7 @@
 """Server policy, session-local downloads and untrusted file boundaries."""
 import base64
 from contextlib import contextmanager
+from contextvars import ContextVar
 from copy import deepcopy
 import hmac
 import html
@@ -12,12 +13,17 @@ from threading import BoundedSemaphore
 from time import monotonic
 
 import streamlit as st
+from src.config import Settings
 from src.result_integrity import parse_json
+from src.routing import DEFAULT_PANEL
 
 
 _paid = BoundedSemaphore(1)
 _offline = BoundedSemaphore(3)
 _paid_available_at = 0
+_hosted_start = ContextVar('hosted_paid_start', default=False)
+DEPLOYMENT_SOURCE = 'Deployment snapshot'
+REVIEWER = 'google/gemini-3.5-flash'
 
 
 def hosted():
@@ -27,36 +33,83 @@ def hosted():
 def live_available():
     if not hosted():
         return True
+    if os.getenv('TRIBUNAL_ALLOW_LIVE') != '1':
+        return False
+    if 'TRIBUNAL_INSTRUCTOR_CODE' in os.environ:
+        try:
+            hosted_live_settings('v1')
+            return True
+        except (ValueError, OSError):
+            return False
     permit = Path(os.getenv('TRIBUNAL_LIVE_PERMIT', ''))
     password = os.getenv('TRIBUNAL_LIVE_CODE', '')
-    return (os.getenv('TRIBUNAL_ALLOW_LIVE') == '1' and permit.is_absolute()
+    return (permit.is_absolute()
             and permit.is_file() and len(password) >= 20
             and password != os.getenv('TRIBUNAL_ACCESS_CODE'))
 
 
+def hosted_live_settings(version):
+    instructor = os.getenv('TRIBUNAL_INSTRUCTOR_CODE', '')
+    access = os.getenv('TRIBUNAL_ACCESS_CODE', '')
+    if (os.getenv('TRIBUNAL_ALLOW_LIVE') != '1'
+            or ('TRIBUNAL_INSTRUCTOR_CODE' in os.environ and (
+                len(instructor.strip()) < 32 or len(access.strip()) < 32 or instructor == access))):
+        raise ValueError('Hosted live access is not configured.')
+    live_cooldown()
+    settings = Settings.from_env('live', True, version)
+    if (settings.max_cost_usd > .50 or settings.max_api_attempts > 50
+            or settings.max_output_tokens > 4000 or settings.concurrency > 3 or settings.timeout > 90
+            or settings.api_key in (instructor, access)
+            or settings.model != DEFAULT_PANEL[0] or settings.panel != DEFAULT_PANEL
+            or settings.evaluator_model != REVIEWER):
+        raise ValueError('Hosted live settings do not match the Tribunal limits and models.')
+    return settings
+
+
+def live_cooldown():
+    seconds = int(os.getenv('TRIBUNAL_LIVE_COOLDOWN_SECONDS', '60'))
+    if not 1 <= seconds <= 3600:
+        raise ValueError('Invalid hosted live cooldown.')
+    return seconds
+
+
+def consume_hosted_start():
+    """The UI can use the server-issued authorization once within the slot."""
+    if not _hosted_start.get():
+        raise PermissionError('Paid execution requires a separate instructor authorization.')
+    _hosted_start.set(False)
+
+
 @contextmanager
-def execution_slot(live, code=''):
+def execution_slot(live, code='', *, confirmed=False, course_access=False):
     global _paid_available_at
     lock = _paid if live else _offline
     if not lock.acquire(blocking=False):
         raise PermissionError('Another execution is in progress. Wait for it to finish.')
     try:
+        cooldown = 60
+        legacy = live and hosted() and 'TRIBUNAL_INSTRUCTOR_CODE' not in os.environ
         if live and hosted():
-            if not live_available() or not hmac.compare_digest(code.encode(), os.environ['TRIBUNAL_LIVE_CODE'].encode()):
+            secret = os.getenv('TRIBUNAL_LIVE_CODE' if legacy else 'TRIBUNAL_INSTRUCTOR_CODE', '')
+            if (not live_available() or not hmac.compare_digest(code.encode(), secret.encode())
+                    or (not legacy and not (confirmed and course_access))):
                 raise PermissionError('Paid execution requires a separate instructor authorization.')
-            # A single server-issued permit across sessions and restarts. Never
-            # restore one on timeout: a request may already have been charged.
-            try:
-                Path(os.environ['TRIBUNAL_LIVE_PERMIT']).unlink()
-            except OSError:
-                raise PermissionError('Live authorization unavailable. Ask the administrator to check receipts.') from None
-        if live and not hosted() and monotonic() < _paid_available_at:
-            raise PermissionError('A paid run just ended. Check its receipts and wait one minute before another start.')
+            if legacy:
+                try:
+                    Path(os.environ['TRIBUNAL_LIVE_PERMIT']).unlink()
+                except OSError:
+                    raise PermissionError('Live authorization unavailable. Ask the administrator to check receipts.') from None
+            else:
+                cooldown = live_cooldown()
+        if live and not legacy and monotonic() < _paid_available_at:
+            raise PermissionError('A paid run just ended. Check its receipts and wait for the live cooldown to finish.')
+        token = _hosted_start.set(live and hosted())
         try:
             yield
         finally:
+            _hosted_start.reset(token)
             if live:
-                _paid_available_at = monotonic() + 60
+                _paid_available_at = monotonic() + cooldown
     finally:
         lock.release()
 
@@ -92,7 +145,7 @@ def ensure_safe(data):
     if re.search(r'(?i)sk-(?:or-|proj-)|bearer\s+\S+|https?://|<[a-z!/]|!\[|javascript:|[a-z]:\\\\|/(?:home|users|tmp|var)/', text):
         raise ValueError('Unsafe text in file')
     if hosted():
-        for key in ('OPENROUTER_API_KEY', 'TRIBUNAL_ACCESS_CODE', 'TRIBUNAL_LIVE_CODE'):
+        for key in ('OPENROUTER_API_KEY', 'TRIBUNAL_ACCESS_CODE', 'TRIBUNAL_LIVE_CODE', 'TRIBUNAL_INSTRUCTOR_CODE'):
             value = os.getenv(key)
             if value and value in text:
                 raise ValueError('Private value in file')

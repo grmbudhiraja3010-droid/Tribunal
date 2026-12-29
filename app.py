@@ -13,8 +13,11 @@ from src.config import Settings
 from src.evidence import ROLES, accept_charge_sheet, evidence_map, profile
 from ui import data_service as service
 from ui.asset_loader import load_asset_pack
+from ui.guide import how_to_use
+from ui.historical import load_deployment_snapshot
 from ui.pages.review import arguments, judgments, audit, copy, GUIDANCE
-from ui.safety import download, ensure_safe, execution_slot, export_snapshot, hosted, live_available, uploaded_json
+from ui.safety import (DEPLOYMENT_SOURCE, download, ensure_safe, execution_slot, export_snapshot,
+                       hosted, hosted_live_settings, live_available, uploaded_json)
 from ui.theme import get_judicial_css, safe_text
 
 PAGES = ('The case', 'Arguments', 'Judgments', 'Evaluation and audit')
@@ -22,7 +25,7 @@ DEMO = 'Offline demonstration'
 LIVE = 'Live execution'
 
 
-def result_label(started_at, version, mode, execution_state):
+def result_label(started_at, version, mode, execution_state, *, historical=False):
     date = 'Date unavailable'
     if isinstance(started_at, str):
         try:
@@ -33,7 +36,7 @@ def result_label(started_at, version, mode, execution_state):
             pass
     return ' · '.join((
         date, {'v1': 'Version 1', 'v2': 'Version 2'}.get(version, 'Version unavailable'),
-        {'live': LIVE, 'mock': DEMO}.get(mode, 'Mode unavailable'),
+        {'live': 'Previous AI run' if historical else LIVE, 'mock': DEMO}.get(mode, 'Mode unavailable'),
         {'COMPLETED': 'Completed', 'PARTIAL_FAILURE': 'Partially completed',
          'FAILED': 'Failed', 'PENDING': 'Unfinished', 'RUNNING': 'Unfinished'}.get(execution_state, 'Status unavailable'),
     ))
@@ -66,8 +69,7 @@ def gate():
 
 
 def setup():
-    st.subheader('Start here')
-    st.caption('Try a free demonstration or run the case with live models when authorized.')
+    st.subheader('Run a tribunal')
     valid, sheet = True, None
     source = st.radio('Charge sheet', ['Use the included charge sheet', 'Upload a charge sheet'],
                       label_visibility='collapsed')
@@ -91,24 +93,20 @@ def setup():
                            format_func=lambda v: 'V1 · One shared model' if v == 'v1' else 'V2 · Seven distinct models')
     live_allowed = live_available()
     mode = st.selectbox('How to run', (DEMO, LIVE)) if live_allowed else DEMO
+    if hosted() and not live_allowed:
+        st.caption('Live execution is unavailable. Previous AI results and the offline demonstration do not need credits.')
     live = mode == LIVE
-    semantic = False
-    confirmed = True
-    code = ''
-    if live:
-        semantic = True
+    semantic = live
+    if live and not hosted():
         with st.expander('Advanced: review settings'):
             semantic = st.checkbox('Enable independent model review', value=True)
+    if live:
         try:
-            settings = Settings(mode='live', semantic_review=semantic, version=version)
+            settings = (hosted_live_settings(version) if hosted() else
+                        Settings(mode='live', semantic_review=semantic, version=version))
             if settings.max_cost_usd > .50:
                 raise ValueError('Limit')
-            st.warning(f'Paid run · estimated limit USD {settings.max_cost_usd:.2f}. Provider billing may differ.')
-            if hosted():
-                code = st.text_input('One-run instructor authorization', type='password',
-                                     key=f'authorization_{st.session_state.epoch}')
-            confirmed = st.checkbox('I authorize this paid run',
-                                    key=f'confirm_{version}_{semantic}' + (f'_{st.session_state.epoch}' if st.session_state.epoch else ''))
+            st.warning(f'New paid run · local spending limit USD {settings.max_cost_usd:.2f}. Provider billing may differ.')
         except (OSError, ValueError):
             valid = False
             st.error('Live configuration unavailable. Check the server key, assigned models and spending limit (up to USD 0.50).')
@@ -117,16 +115,26 @@ def setup():
     ready = service.is_backend_available()
     if not ready:
         st.error('Execution is unavailable. Ask the administrator to check the installation.')
+    state = st.session_state
+    disabled = not valid or not ready or state.is_running_tribunal
+    confirmed, code = True, ''
     action = 'Run Tribunal' if live else 'Explore offline demonstration'
-    clicked = st.button(action, type='primary', width='stretch', key=f'run_{st.session_state.epoch}',
-                        disabled=not valid or not ready or st.session_state.is_running_tribunal)
-    if not clicked:
+    if live and hosted():
+        with st.form(f'paid_{version}_{state.epoch}', clear_on_submit=True, enter_to_submit=False):
+            code = st.text_input('Instructor access code', type='password')
+            confirmed = st.checkbox('I authorize this paid run')
+            clicked = st.form_submit_button(action, type='primary', width='stretch', disabled=disabled)
+    else:
+        if live:
+            suffix = f'_{state.epoch}' if state.epoch else ''
+            confirmed = st.checkbox('I authorize this paid run', key=f'confirm_{version}_{semantic}{suffix}')
+        clicked = st.button(action, type='primary', width='stretch', key=f'run_{state.epoch}', disabled=disabled)
+    if disabled or not clicked:
         return False
     if not confirmed:
         st.session_state.run_notice = 'Live execution blocked. Confirm the paid request first.'
         st.error(st.session_state.run_notice)
         return False
-    state = st.session_state
     state.epoch += 1
     state.is_running_tribunal = True
     target = 'live' if live else 'mock'
@@ -141,7 +149,9 @@ def setup():
         bar.progress(done / 7, f'{phase} · {done} of 7 roles finished')
 
     try:
-        with execution_slot(live, code):
+        with execution_slot(live, code, confirmed=confirmed, course_access=state.get('access_granted') is True):
+            if live and hosted():
+                bar.progress(0, 'Checking the shared key limit and account credits…')
             state.run_data, state.run_notice = service.try_run_backend_tribunal(
                 mode=target, semantic_review=semantic, version=version, charge_sheet=sheet,
                 runs_dir=state.get('private_run_root') if hosted() else None, progress=progress)
@@ -154,6 +164,24 @@ def setup():
         state.run_source_label = 'Backend Run: ' + state.run_data['run_id']
         bar.empty()
     return True
+
+
+def previous_ai_results():
+    st.subheader('View Previous AI Results')
+    st.caption('Open an earlier AI panel. Viewing it uses no credits.')
+    for version, label in (('v1', 'View V1 Results — Single-model Tribunal'),
+                           ('v2', 'View V2 Results — Seven-model Tribunal')):
+        if st.button(label, width='stretch', key=f'previous_{version}'):
+            try:
+                data = load_deployment_snapshot(version)
+            except ValueError as exc:
+                st.warning(str(exc))
+                return False
+            st.session_state.run_data = data
+            st.session_state.run_source_label = DEPLOYMENT_SOURCE
+            st.session_state.run_notice = ''
+            return True
+    return False
 
 
 def inspect_files():
@@ -220,10 +248,13 @@ def active():
         st.error('Content withheld for privacy. Review the original file privately.')
         return None
     inspected = state.run_source_label.startswith(('Inspected Result:', 'Saved Run:'))
+    previous = state.run_source_label == DEPLOYMENT_SOURCE
     if inspected:
         st.info('UNVERIFIED RESULT FILE · Historical inspection. Mode and origin are unauthenticated.')
+    if previous:
+        st.info('Previous genuine AI run · Deployment snapshot checksum verified. Viewing uses no credits. The checksum verifies the configured file; it does not independently prove origin.')
     st.caption('Displayed run · ' + result_label(data['audit'].get('started_at'), data['audit'].get('version'),
-                                                 data['mode'], data.get('execution_state')))
+                                                  data['mode'], data.get('execution_state'), historical=inspected or previous))
     if data.get('status') != 'completed':
         prefix = 'Partial failure' if data.get('judges') else 'Execution failed'
         # A file's claimed error is untrusted text, never render embedded Markdown.
@@ -235,7 +266,7 @@ def active():
         for issue in sorted(issues & GUIDANCE.keys()):
             st.write(GUIDANCE[issue])
         st.write('Open Evaluation and audit for details. Preserve available reports. A new run starts from the beginning.')
-    elif not inspected:
+    elif not (inspected or previous):
         if data['mode'] == 'mock':
             st.info('Offline demonstration complete · Fixed example outputs. No live models were used.')
         else:
@@ -272,13 +303,7 @@ def main():
         page = st.radio('Navigation', PAGES, horizontal=True, label_visibility='collapsed')
     display = st.empty()
     if page == PAGES[0]:
-        with st.expander('How to use'):
-            st.markdown('1. Choose **V1** (one model across seven roles) or **V2** (a different model for each role). '
-                        'Both use the same case and rules.\n'
-                        '2. Choose **Explore offline demonstration** for fixed examples. If authorized, select '
-                        '**Live execution** and choose **Run Tribunal** to ask models for new responses.\n'
-                        '3. Read **Arguments**, compare the three **Judgments**, and download reports under '
-                        '**Evaluation and audit**. Use **Review previous results** to open an earlier file without running again.')
+        how_to_use()
         with st.container(key='intro'):
             left, right = st.columns([1.32, 1], gap='large')
             with left:
@@ -288,6 +313,8 @@ def main():
                 copy(pack.case_fields['What happened'])
                 st.write('Read four arguments, then compare three independent judgments. The final assessment belongs to you.')
             with right, st.container(key='setup'):
+                if previous_ai_results():
+                    st.rerun()
                 started = setup()
     else:
         with st.expander('Set up a new tribunal'):
@@ -315,7 +342,7 @@ def main():
         elif data:
             {PAGES[1]: arguments, PAGES[2]: judgments, PAGES[3]: audit}[page](data, pack)
         elif page != PAGES[0]:
-            st.info('Choose Explore offline demonstration from The case or open a file under Review previous results.')
+            st.info('Open a previous AI result, start a demonstration from The case, or open a file under Review previous results.')
 
 
 if __name__ == '__main__':

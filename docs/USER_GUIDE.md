@@ -1,25 +1,62 @@
 # Using Tribunal
 
-Tribunal asks whether Jon Snow's decision was justified in light of what he could reasonably have known then. You make the final assessment. The three frameworks offer different ways to examine the same evidence. The application never chooses among them.
+Tribunal asks whether Jon Snow’s decision was justified given what he could reasonably have known at the time. Four advocates argue from the same agreed facts and three judges offer reasoned, independent opinions. You make the final assessment. On the hosted app, enter your **Course access code** and click **Enter Tribunal**. Open **How to use** for help without leaving the app.
 
-## Start on The case
+## A. View previous AI results
 
-1. Read the question and summary. Expand **How to use** for a walkthrough, **Agreed evidence · F11–F18** for the record and what it leaves open, and **Open questions and evidence rules** for what is disputed. An advocate's assertion alone cannot establish an event.
-2. Select **Use the included charge sheet** or **Upload a charge sheet**. In upload mode click **Download charge sheet (.json)** and submit the unchanged file (64 KB maximum). An altered sheet, result file or invalid document blocks the run. Remove the file and use a fresh template to recover.
-3. Choose **V1** for one model in seven separate roles or **V2** for seven different models. The same questions, profiles and checks apply. A selection stages the next execution; the displayed identity belongs to the active result.
-4. **Explore offline demonstration** demonstrates the workflow with fixed examples for free. It cannot demonstrate model reasoning. **Live execution** sends private case data to external services and can incur charges even on failure. Use only with authorization. Review the limit, check **I authorize this paid run** and click **Run Tribunal**. Paid access may be disabled.
-5. The progress bar reflects role transitions. The judges can begin only after all four advocates pass the configured checks. A new execution replaces the active result, including on failure. Do not refresh during a run: disconnecting may lose the active view while charges continue.
+1. On **The case**, read **The decision**. Under **View Previous AI Results**, click **View V1 Results — Single-model Tribunal**.
+2. Check the original date and version under **Displayed run**. Open **Arguments**, then **Judgments**, then **Evaluation and audit** for checks and downloads.
+3. Return to **The case** and click **View V2 Results — Seven-model Tribunal**. Repeat the same review. Both panels are genuine previous executions prepared by the owner. The app checks file integrity against the configured checksum. Viewing uses no credits or instructor code, and the app can reread both files after a restart when the deployed secret files are preserved.
 
-## Compare the submissions
+## B. Generate a fresh AI result
 
-- **Arguments:** Jon Snow and Tyrion Lannister present the defense. Daenerys Targaryen and Grey Worm present the prosecution. Expand each cited source. Check the position, three points, strongest challenge, reply and concessions, doubt, closing, claims and alternatives.
-- **Judgments:** compare Duty and Right, Harm and Liberty, and Power and Responsibility. On narrow screens scroll through the same three opinions. Expand each reply, framework answers and alternatives. Ask which premises support the conclusion and which uncertainties could change it. An unavailable judge has no verdict.
-- **Evaluation and audit:** check submission availability and review outcome. Expand the **Advanced** sections for identity, models, evidence checks, attempts, timing and receipts. Model review can accept, reject or refer a submission; it can also be unavailable, which does not mean the participant was rejected. Even accepted submissions can contain unsupported claims.
+1. On **The case**, choose the included sheet or submit the unchanged template. Under **Tribunal version**, choose **V1 · One shared model** or **V2 · Seven distinct models**. The case, roles, checks and judging sequence are identical; only the seven participant assignments differ.
+2. Choose **Live execution** under **How to run**. Review the displayed local USD limit, enter **Instructor access code**, check **I authorize this paid run**, and click **Run Tribunal** once. The instructor code is separate from the course access code. A live run can incur charges even if it fails.
+3. The app checks provider allowance and reports progress as advocate and judge roles finish. Keep the page open. After review, open **Evaluation and audit** and download **Run Snapshot (.json)** before closing. For the other version, return to **The case**, change **Tribunal version** and authorize separately after the cooldown.
 
-Download the dossier, separate Markdown briefs, JSON snapshot and validation CSV here. Keep files private; use a safe text viewer for imported reports. A missing report records the absence of an eligible submission. Export before leaving a hosted session.
+## C. Explore the offline demonstration
 
-## Failures and historical demonstrations
+1. On **The case**, choose **Use the included charge sheet** and select **Tribunal version**.
+2. Select **Offline demonstration** if **How to run** is visible. Click **Explore offline demonstration**.
+3. Follow **Arguments**, **Judgments** and **Evaluation and audit**. The banner labels the fixed example outputs. This workflow is free and does not measure live model behavior.
 
-If a participant fails, inspect the remaining submissions and the findings. A failed advocate blocks judging; a failed judge leaves successful peers intact. For a timeout, authentication, billing or storage error, ask the administrator to check configuration, private records and charges first. There is no automatic continuation. Starting again creates a separate execution. Never re-run to recover a file.
+## The case
 
-For a previous result, expand **Review previous results**. On a private local installation, choose a run and click **Load Selected Run**. For hosted review, ask the owner for the authorized V1 and V2 **Run Snapshot (.json)** files. Upload one (2 MB maximum), click **Inspect Uploaded Result**, then open **Arguments**, **Judgments** and **Evaluation and audit**. Repeat with the other file; the app shows one active result at a time. Uploads are historical, unverified files and make no model calls. For version and date, use **Displayed run**; the version selector controls the next execution. Keep snapshots private. See [setup](../README.md#installation-and-configuration) and [deployment](DEPLOYMENT.md).
+Expand **Agreed evidence · F11–F18** for the facts and what they do not establish, and **Open questions and evidence rules** for what is disputed. These are the only active factual sources. To submit input yourself, choose **Upload a charge sheet**, click **Download charge sheet (.json)** and upload the unedited file (up to 64 KB). Differences in JSON formatting or key order are fine; the case, wording, fields and ordered facts must match. A result snapshot is a different document and belongs under **Review previous results**.
+
+**Tribunal version** changes the next run. **Displayed run** identifies the active result’s original version and date if available. Only one result is active: selecting one of the two **View … Results** buttons, explicitly opening an uploaded result, or starting a new run changes the view. **Current execution summary** shows the number of available advocates and judges.
+
+## Arguments
+
+- **Defense**: Jon Snow and Tyrion Lannister. **Prosecution**: Daenerys Targaryen and Grey Worm. Open each name to see the advocate’s position and three points.
+- Expand **Evidence** beside a point to compare it with the agreed fact. Read the strongest challenge, the reply and admissions, the doubt and the closing. A doubt identifies a premise that could change the argument.
+- A withheld submission did not pass the required checks. The judges start only after four accepted arguments. Open **Evaluation and audit** to see what happened, or proceed to **Judgments**.
+
+## Judgments
+
+- **Duty and Right** (Kant-inspired) considers duties, rights and rules that can be applied consistently.
+- **Harm and Liberty** (Mill-inspired) weighs potential harm, alternatives and long-term freedom.
+- **Power and Responsibility** (Arendt-inspired) distinguishes collective authority from coercion and asks who is responsible.
+
+Compare each verdict and its principle, supporting reasons and evidence. Read the strongest objection, reply, assigned framework answers and the uncertainty that could reverse the ruling. A failed or withheld judge has no verdict. The other eligible judges remain visible. Their opinions are never averaged or combined. You decide what is persuasive.
+
+## Evaluation and audit
+
+The active result identifies the execution state. The table shows available, withheld or unstarted submissions and the reviewer’s outcome. Under **Advanced: run identity and model assignments**, see the execution ID, version, participants and reviewer. **Advanced: evidence checks and repair history** shows format checks (required fields and shape), evidence checks (allowed references), and bounded attempts to fix defects. Model review checks meaning and support; even a pass can miss unsupported reasoning. **Unevaluated** or **Evaluation unavailable** is no approval. A referral requires human attention.
+
+Under **Advanced: timing, tokens and provider charges**, elapsed seconds measure the execution, tokens measure text processed, and the provider charge is shown when known. Historic measurements describe the original run. Viewing or opening a result incurs no new cost. Check the failure notice and receipts before attempting another live run.
+
+Under **Download reports**, use **Full Dossier (.md)** for the overall report, **Run Snapshot (.json)** for the full result, and **Validation Log (.csv)** for the check summary. Under **Independent Judge Rulings**, use **Judge A · Kant (.md)**, **Judge B · Mill (.md)** or **Judge C · Arendt (.md)**. A missing opinion export records the absence of a ruling. Keep authorized downloads private. New hosted results are session-specific and temporary; download before closing.
+
+To reopen, expand **Review previous results**, upload the authorized snapshot (up to 2 MB) and choose **Inspect Uploaded Result**. A local installation may also offer **Load Selected Run** for a local bundle. Uploaded files remain **Unverified Result File** even if they were originally downloaded from the deployment.
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| Run button disabled or charge sheet rejected | Use the included sheet or download and upload the unchanged template. Wait if a run is already in progress. |
+| Previous AI panel unavailable | Ask the administrator to check the snapshot and checksum. Use a separately authorized upload or the offline demonstration meanwhile. |
+| Instructor authentication fails | Use the distinct instructor code, check authorization again and submit once. If the mode is unavailable, ask the administrator. |
+| Participant fails or judgment is withheld | Check **Evaluation and audit**, save the eligible reports, and reconcile any charges before authorizing another run. No replacement verdict or automatic repeat is offered. |
+| Spending cannot be verified, credits are insufficient or cooldown is active | Ask the administrator to check the provider key limit and account allowance. Wait for the cooldown before a new confirmed run. Historical inspection and offline demonstrations remain available. |
+| Cold start | Allow roughly a minute for the Render service to wake, then enter the course code if prompted. Open previous results again or reopen a downloaded snapshot. |

@@ -1,6 +1,6 @@
 # Requirements traceability · 29 December 2026
 
-**Current:** [Iteration 13 submission checks](../iterations/13-submission-readiness.md#execution-and-verification) cover authorized inspection and Linux startup. [Iteration 12 acceptance](ITERATION_12_VERIFICATION.md) compares both versions with [Iteration 10](ITERATION_10_VERIFICATION.md). See [R01–R44](ITERATION_12_VERIFICATION.md#requirement-review) for live evidence and unresolved substantive issues.
+**Current:** [Iteration 14 checks](../iterations/14-protected-live-execution.md#execution-and-verification) cover persistent approved snapshots and mocked instructor live access. [Iteration 12 acceptance](ITERATION_12_VERIFICATION.md) compares both versions with [Iteration 10](ITERATION_10_VERIFICATION.md). See [R01–R44](ITERATION_12_VERIFICATION.md#requirement-review) for genuine panel evidence and unresolved substantive issues.
 
 Map the [specification](../../SPECIFICATION.md) to observed behavior. PASS is scoped to the stated check. PARTIAL indicates incomplete coverage, FAIL a demonstrated defect, UNVERIFIED missing evidence. P1–P8 and historical R ratings come from the [initial audit](../audit/OPENCODE_INITIAL_AUDIT.md). [Iteration 03 verification](ITERATION_03_VERIFICATION.md) updates D5/E9/E10/E12 in the tested Windows environment. E13 remains UNVERIFIED. [Course status](../COURSE_COMPLIANCE.md) covers deadlines and D1–D6. [Iteration 10](ITERATION_10_VERIFICATION.md) records the matched freeze, browser checks and release limits.
 
@@ -50,7 +50,7 @@ Use the [44 individual acceptance rows](SEMANTIC_RUBRIC.md) with the [original 4
 | ENG-20 | PASS (offline) | E9/P4; `test_result_integrity.py` exercises explicit inspection, navigation, rerenders and downloads | Session state ends with the Streamlit session |
 | ENG-21 | PASS (offline) | E10/P5; strict import mutations, failed-judge citation, count and export checks, valid partial result | Files remain unauthenticated; substantive review separate |
 | ENG-22 | PARTIAL | P7, [private setup](../architecture/ASSET_DISTRIBUTION.md); [mount tests](../../tests/unit/test_hosted.py), fresh Linux dependency install and startup in WSL, Windows local checks | Render environment, independent distribution and rights unverified |
-| ENG-23 | PARTIAL | Separate AppTest and Chrome contexts, no history or artifact lookup, inline downloads; [Render launcher](../../src/hosted.py) rejects paid settings | Verify actual host, rights, access, capacity and retention; local mode remains single-user |
+| ENG-23 | PARTIAL | Separate app sessions, no shared run discovery, fixed checksummed historical filenames, instructor-only server confirmation, mocked balance and concurrency tests | Verify the released Render revision, rights, access, real shared-key permissions, capacity and retention; local mode remains single-user |
 
 ## C1–C5 follow-up
 

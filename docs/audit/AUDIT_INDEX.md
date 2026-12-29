@@ -1,6 +1,6 @@
 # Engineering audit index
 
-**Reader:** course reviewer or incoming maintainer · **Current through:** Iteration 13, 29 December 2026. Start with the [project purpose and demonstration](../../README.md), [current compliance](../COURSE_COMPLIANCE.md) and [open findings](../verification/TRACEABILITY.md). Historical statuses refer to the checks available when written.
+**Reader:** course reviewer or incoming maintainer · **Current through:** Iteration 14. Start with the [project purpose and demonstration](../../README.md), [course compliance](../COURSE_COMPLIANCE.md) and [open findings](../verification/TRACEABILITY.md). Historical statuses refer to the checks available when written.
 
 ## Revisions after the Iteration 03 snapshot
 
@@ -16,7 +16,8 @@
 | `f559358` → `7377e87` | [Owner intent and plan](../iterations/10-product-release-readiness.md) → [specification](../../SPECIFICATION.md) → [working context](../../AGENTS.md) → [execution decisions](../iterations/10-product-release-readiness.md#execution-record) → [verification](../verification/ITERATION_10_VERIFICATION.md) → [handoff](../SESSION_HANDOFF.md). OpenCode: four sections, receipt and hosting controls, isolated installation, browser checks, two completed panels, one failed start and five reviewer probes. No release. |
 | `ba07f5a` → `b1c63c4` | [Owner plan](../iterations/11-final-release.md) → [specification](../../SPECIFICATION.md) → [working context](../../AGENTS.md) → [execution and offline verification](../iterations/11-final-release.md#execution-and-verification--29-december-2026) → [handoff](../SESSION_HANDOFF.md). OpenCode tightened evidence and review boundaries, replayed recorded contradictions, measured smaller prompts and verified updated navigation. No new live results or release. |
 | `33c8467` → `5d6b51b` | [Owner plan](../iterations/12-deployment-and-acceptance.md) → [specification](../../SPECIFICATION.md#operations-and-release) → [working context](../../AGENTS.md) → [Render startup](../../src/hosted.py) → [acceptance and comparison](../verification/ITERATION_12_VERIFICATION.md) → [handoff](../SESSION_HANDOFF.md). OpenCode verified local operation and existing public source access. |
-| `56d4d06` → working tree | [Owner plan](../iterations/13-submission-readiness.md) → [course requirements](../COURSE_COMPLIANCE.md) → [root context](../../AGENTS.md) → [reviewer workflow](../../README.md#quick-start) → [release checks](../iterations/13-submission-readiness.md#execution-and-verification) → [handoff](../SESSION_HANDOFF.md). Public plan verified; final delivery pending. |
+| `56d4d06` → `514c012` | [Owner plan](../iterations/13-submission-readiness.md) → [course requirements](../COURSE_COMPLIANCE.md) → [root context](../../AGENTS.md) → [reviewer workflow](../../README.md#quick-start) → [release checks](../iterations/13-submission-readiness.md#execution-and-verification) → [handoff](../SESSION_HANDOFF.md). |
+| `fee209a` → working tree | [Owner plan](../iterations/14-protected-live-execution.md) → [reviewer workflow](../USER_GUIDE.md) → [existing-service update](../DEPLOYMENT.md) → [snapshot and mocked-live verification](../iterations/14-protected-live-execution.md#execution-and-verification) → [handoff](../SESSION_HANDOFF.md). No provider calls or deployment by the agent. |
 
 The original ledger and workflow table below describe the earlier review.
 
