@@ -65,9 +65,8 @@ def provision(source, expected, root):
 def configure():
     env = os.environ
     port = int(env.get('PORT', '10000'))
-    code = env.get('TRIBUNAL_ACCESS_CODE', '')
     allow_live = env.get('TRIBUNAL_ALLOW_LIVE', '0')
-    if (not 1 <= port <= 65535 or len(code.strip()) < 32
+    if (not 1 <= port <= 65535
             or env.get('TRIBUNAL_HOSTED', '1') != '1'
             or allow_live not in ('0', '1')
             or any(env.get(key) for key in ('OPENAI_API_KEY', 'TRIBUNAL_LIVE_PERMIT', 'TRIBUNAL_LIVE_CODE'))):
@@ -95,7 +94,7 @@ def main():
             return pack()
         if sys.argv[1:]:
             raise ValueError
-        failure = ('Check PORT, temporary storage and a random TRIBUNAL_ACCESS_CODE (32+ characters). '
+        failure = ('Check PORT and temporary storage. '
                    'Use TRIBUNAL_ALLOW_LIVE=0 or 1. Remove the legacy permit settings and OPENAI_API_KEY.')
         command = configure()
         failure = 'Check the private tribunal-assets.json secret file, TRIBUNAL_ASSET_SHA256 and clean checkout.'

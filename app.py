@@ -1,5 +1,4 @@
 """Tribunal: one case, two participant configurations, four review sections."""
-import hmac
 import json
 import os
 from datetime import datetime, timezone
@@ -48,21 +47,6 @@ def gate():
             st.error('External connections require hosted access controls. Check the server configuration.')
             st.stop()
         return
-    secret = os.environ.get('TRIBUNAL_ACCESS_CODE', '')
-    if not secret:
-        st.error('Hosted access is disabled. Ask the administrator to configure course access.')
-        st.stop()
-    if not st.session_state.get('access_granted'):
-        st.title('Tribunal')
-        st.write('Private course review · Enter your course access code to examine the case.')
-        with st.form('access', clear_on_submit=True):
-            code = st.text_input('Course access code', type='password')
-            if st.form_submit_button('Enter Tribunal'):
-                if hmac.compare_digest(code.encode(), secret.encode()):
-                    st.session_state.access_granted = True
-                    st.rerun()
-                st.error('Invalid access code.')
-        st.stop()
     if 'private_run_root' not in st.session_state:
         parent = Path(os.getenv('RUNS_DIR') or tempfile.gettempdir())
         st.session_state.private_run_root = parent / uuid.uuid4().hex
@@ -128,7 +112,6 @@ def setup():
     action = 'Run Tribunal' if live else 'Explore offline demonstration'
     if live and hosted():
         with st.form(f'paid_{version}_{state.epoch}', clear_on_submit=True, enter_to_submit=False):
-            code = st.text_input('Instructor access code', type='password')
             confirmed = st.checkbox('I authorize this paid run')
             clicked = st.form_submit_button(action, type='primary', width='stretch', disabled=disabled)
     else:
@@ -157,7 +140,7 @@ def setup():
         bar.progress(done / 7, f'{phase} · {done} of 7 roles finished')
 
     try:
-        with execution_slot(live, code, confirmed=confirmed, course_access=state.get('access_granted') is True):
+        with execution_slot(live, confirmed=confirmed):
             if live and hosted():
                 bar.progress(0, 'Checking the shared key limit and account credits…')
             state.run_data, state.run_notice = service.try_run_backend_tribunal(

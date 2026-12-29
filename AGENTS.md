@@ -4,7 +4,7 @@ Help the student assess TRB-JS-001 through four independent advocates and three 
 
 **Owner update, 28 December 2026:** one repository, one deployed app, two versions. V1 assigns the same LLM to seven participants; V2 assigns seven distinct LLMs. Only routing changes. Preserve identical case, prompts, checks, optional reviewer, repair limits and workflow. Final due **29 December 2026, 23:55 IST**. Consult private Sessions 1–9 and notes as guidance; [Iteration 06](docs/iterations/06-agent-reliability.md) records sources and verification. Keep slides out of Git.
 
-**[Iteration 15](docs/iterations/15-final-usability-and-live-fix.md) · owner update pending.** Plan `1bf119d` diagnoses hosted permission failures and improves result navigation on the existing Render service. The Iteration 14 decision supersedes the Iteration 12 launcher restriction in the specification. Live is disabled by default and requires separate authorization, an eligible inference key, a verified key ceiling and account balance, and explicit confirmation per start. Preserve original runs and keep snapshot files private. See [deployment](docs/DEPLOYMENT.md).
+**[Iteration 16](docs/iterations/16-credit-compatibility.md) · owner update pending.** Plan `443e94b` supports limited instructor-issued keys on the existing Render service. Live is disabled by default; preserve separate authorization, explicit confirmation and verified headroom under the non-resetting key and reported budgets. Check account credit when visible; only the documented account-visibility denial can defer funding enforcement to model dispatch. The Iteration 14 decision supersedes the Iteration 12 launcher restriction in the specification. See [deployment](docs/DEPLOYMENT.md).
 
 ## Before each development-agent run
 

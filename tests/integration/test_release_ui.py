@@ -71,21 +71,38 @@ def test_previous_results_show_readable_choices_and_skip_experiments(app, tmp_pa
 
 
 def test_one_use_paid_permit_and_concurrency(tmp_path, monkeypatch):
+    from src.routing import DEFAULT_PANEL
+    from ui import safety
+
     permit = tmp_path / 'permit'
+    permit.touch()
     monkeypatch.setenv('TRIBUNAL_HOSTED', '1')
     monkeypatch.setenv('TRIBUNAL_ALLOW_LIVE', '1')
     monkeypatch.setenv('TRIBUNAL_LIVE_PERMIT', str(permit))
     monkeypatch.setenv('TRIBUNAL_LIVE_CODE', 'synthetic-instructor-only')
     assert not live_available()
-    permit.touch()
+
+    monkeypatch.delenv('TRIBUNAL_LIVE_PERMIT', raising=False)
+    monkeypatch.delenv('TRIBUNAL_LIVE_CODE', raising=False)
+    monkeypatch.setenv('PYTHON_DOTENV_DISABLED', '1')
+    monkeypatch.setenv('OPENROUTER_API_KEY', 'synthetic-key')
+    monkeypatch.setenv('OPENROUTER_MODEL', DEFAULT_PANEL[0])
+    monkeypatch.setenv('OPENROUTER_EVALUATOR_MODEL', safety.REVIEWER)
+    monkeypatch.setenv('MAX_COST_USD', '.50')
+    monkeypatch.setenv('MAX_CONCURRENCY', '3')
+    monkeypatch.setenv('MAX_API_ATTEMPTS', '50')
+    monkeypatch.setenv('MAX_OUTPUT_TOKENS', '4000')
+    monkeypatch.setenv('MAX_REPAIRS', '2')
+    monkeypatch.setenv('REQUEST_TIMEOUT_SECONDS', '90')
+    monkeypatch.setenv('TRIBUNAL_LIVE_COOLDOWN_SECONDS', '10')
+    monkeypatch.setattr(safety, '_paid_available_at', 0)
     assert live_available()
-    with pytest.raises(PermissionError), execution_slot(True, 'incorrect'):
+    with pytest.raises(PermissionError), execution_slot(True, confirmed=False):
         pytest.fail()
-    with execution_slot(True, 'synthetic-instructor-only'):
-        assert not permit.exists()
-        with pytest.raises(PermissionError), execution_slot(True, 'synthetic-instructor-only'):
+    with execution_slot(True, confirmed=True):
+        with pytest.raises(PermissionError), execution_slot(True, confirmed=True):
             pytest.fail()
-    with pytest.raises(PermissionError), execution_slot(True, 'synthetic-instructor-only'):
+    with pytest.raises(PermissionError), execution_slot(True, confirmed=True):
         pytest.fail()
 
 

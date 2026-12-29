@@ -50,20 +50,15 @@ def test_hosted_sessions_do_not_discover_each_other_or_offer_paid_execution(tmp_
     monkeypatch.setenv('RUNS_DIR', str(tmp_path))
     monkeypatch.setenv('TRIBUNAL_HOSTED', '1')
     monkeypatch.delenv('TRIBUNAL_ACCESS_CODE', raising=False)
+    monkeypatch.delenv('TRIBUNAL_INSTRUCTOR_CODE', raising=False)
     monkeypatch.delenv('TRIBUNAL_ALLOW_LIVE', raising=False)
-    blocked = launch()
-    assert blocked.error and not blocked.button
-    monkeypatch.setenv('TRIBUNAL_ACCESS_CODE', 'test-only')
     folders = []
     with patch('ui.data_service.discover_run_files') as discover, \
             patch('ui.data_service.discover_run_audit_artifacts') as artifacts:
         for _ in range(2):
             app = launch()
-            assert [b.label for b in app.button] == ['Enter Tribunal']
-            app.text_input[0].set_value('test-only')
-            app.button[0].click().run()
-            assert not app.exception
             assert not any('OpenRouter' in option for s in app.selectbox for option in s.options)
+            assert not any(s.label == 'How to run' for s in app.selectbox)
             run = execute(app)
             assert run['execution_state'] == 'COMPLETED'
             folders.append(Path(run['audit']['run_directory']).parent)

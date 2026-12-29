@@ -1,6 +1,6 @@
 # Using Tribunal
 
-Tribunal asks whether Jon Snow’s decision was justified given what he could reasonably have known at the time. Four advocates argue from the same agreed facts and three judges offer reasoned, independent opinions. You make the final assessment. On the hosted app, enter your **Course access code** and click **Enter Tribunal**. Open **How to use** for help without leaving the app.
+Tribunal asks whether Jon Snow’s decision was justified given what he could reasonably have known at the time. Four advocates argue from the same agreed facts and three judges offer reasoned, independent opinions. You make the final assessment. The hosted app opens directly for public review without a sign-in code. Open **How to use** for help without leaving the app.
 
 ## A. View previous AI results
 
@@ -11,7 +11,7 @@ Tribunal asks whether Jon Snow’s decision was justified given what he could re
 ## B. Generate a fresh AI result
 
 1. On **The case**, choose the included sheet or submit the unchanged template. Under **Tribunal version**, choose **V1 · One shared model** or **V2 · Seven distinct models**. The case, roles, checks and judging sequence are identical; only the seven participant assignments differ.
-2. Choose **Live execution** under **How to run**. Review the displayed local USD limit, enter **Instructor access code**, check **I authorize this paid run**, and click **Run Tribunal** once. The instructor code is separate from the course access code. A live run can incur charges even if it fails.
+2. Choose **Live execution** under **How to run**. Review the displayed local USD limit, check **I authorize this paid run**, and click **Run Tribunal** once. A live run can incur charges even if it fails.
 3. The app checks provider allowance and reports progress as advocate and judge roles finish. Keep the page open. Download **Run Snapshot (.json)** under **Evaluation and audit** before closing. For the other version, use **Start New Tribunal** to return to **The case** and authorize separately after the cooldown.
 
 ## C. Explore the offline demonstration
@@ -57,7 +57,7 @@ To reopen, expand **Review previous results**, upload the authorized snapshot (u
 | Run button disabled or charge sheet rejected | Use the included sheet or download and upload the unchanged template. Wait if a run is already in progress. |
 | Previous AI panel unavailable | Ask the administrator to check the snapshot and checksum. Use a separately authorized upload or the offline demonstration meanwhile. |
 | Instructor authentication fails | Use the distinct instructor code, check authorization again and submit once. If the mode is unavailable, ask the administrator. |
-| Live execution is unavailable | Open **Live setup diagnostics** on **The case** for a configuration hint. A provider `401` indicates a rejected key. A preflight `403 /credits` means account-credit access was denied. A model-request `403` can indicate permission, policy or budget restrictions. Ask the administrator to check the [deployment instructions](DEPLOYMENT.md#protected-instructor-live-access). |
+| Live execution is unavailable | Open **Live setup diagnostics** on **The case** for a configuration hint. A provider `401` indicates a rejected key. A reported `403 /credits` means the preflight did not recognize a balance-visibility denial it could safely continue past. A model-request `403` can indicate permission, policy or budget restrictions. Ask the administrator to check the [deployment instructions](DEPLOYMENT.md#protected-instructor-live-access). |
 | Participant fails or judgment is withheld | Check **Evaluation and audit**, save the eligible reports, and reconcile any charges before authorizing another run. No replacement verdict or automatic repeat is offered. |
-| Spending cannot be verified, credits are insufficient or cooldown is active | Ask the administrator to check the provider key limit and account allowance. Wait for the cooldown before a new confirmed run. Historical inspection and offline demonstrations remain available. |
+| Spending cannot be verified, credits are insufficient or cooldown is active | Ask the administrator to check the provider key limit and account funding. A restricted key can have enough allowance while the account cannot fund a model request. Wait for the cooldown and reconcile charges before a new confirmed run. Historical inspection and offline demonstrations remain available. |
 | Cold start | Allow roughly a minute for the Render service to wake, then enter the course code if prompted. Open previous results again or reopen a downloaded snapshot. |

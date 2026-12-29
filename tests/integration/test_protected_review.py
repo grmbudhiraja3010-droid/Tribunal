@@ -22,8 +22,6 @@ from ui.data_service import try_run_backend_tribunal
 from ui.historical import load_deployment_snapshot
 
 
-ACCESS = 'a-test-only-course-code-at-least-32-chars'
-INSTRUCTOR = 'an-independent-test-instructor-credential'
 API_KEY = 'synthetic-usage-key'
 APP = str(Path('app.py').resolve())
 
@@ -31,8 +29,8 @@ APP = str(Path('app.py').resolve())
 @pytest.fixture
 def host(tmp_path, monkeypatch):
     for name, value in {
-        'TRIBUNAL_HOSTED': '1', 'TRIBUNAL_ALLOW_LIVE': '1', 'TRIBUNAL_ACCESS_CODE': ACCESS,
-        'TRIBUNAL_INSTRUCTOR_CODE': INSTRUCTOR, 'TRIBUNAL_SECRET_DIR': str(tmp_path),
+        'TRIBUNAL_HOSTED': '1', 'TRIBUNAL_ALLOW_LIVE': '1',
+        'TRIBUNAL_SECRET_DIR': str(tmp_path),
         'OPENROUTER_API_KEY': API_KEY, 'OPENROUTER_MODEL': DEFAULT_PANEL[0],
         'OPENROUTER_EVALUATOR_MODEL': safety.REVIEWER, 'MAX_COST_USD': '.50',
         'MAX_CONCURRENCY': '3', 'MAX_API_ATTEMPTS': '50', 'MAX_OUTPUT_TOKENS': '4000',
@@ -40,7 +38,8 @@ def host(tmp_path, monkeypatch):
         'RUNS_DIR': str(tmp_path / 'working'), 'PYTHON_DOTENV_DISABLED': '1',
     }.items():
         monkeypatch.setenv(name, value)
-    for name in ('TRIBUNAL_LIVE_PERMIT', 'TRIBUNAL_LIVE_CODE', 'TRIBUNAL_V1_SHA256', 'TRIBUNAL_V2_SHA256',
+    for name in ('TRIBUNAL_ACCESS_CODE', 'TRIBUNAL_INSTRUCTOR_CODE', 'TRIBUNAL_LIVE_PERMIT',
+                 'TRIBUNAL_LIVE_CODE', 'TRIBUNAL_V1_SHA256', 'TRIBUNAL_V2_SHA256',
                  'OPENROUTER_V2_MODELS', 'OPENROUTER_BASE_URL'):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(safety, '_paid_available_at', 0)
@@ -107,9 +106,6 @@ def button(app, label):
 
 def log_in():
     app = AppTest.from_file(APP, default_timeout=30).run()
-    assert [item.label for item in app.button] == ['Enter Tribunal']
-    app.text_input[0].set_value(ACCESS)
-    button(app, 'Enter Tribunal').click().run()
     assert not app.exception
     return app
 
@@ -118,8 +114,7 @@ def mode(app, value):
     next(item for item in app.selectbox if item.label == 'How to run').set_value(value).run()
 
 
-def submit(app, *, code=INSTRUCTOR, confirm=True):
-    next(item for item in app.text_input if item.label == 'Instructor access code').set_value(code)
+def submit(app, *, confirm=True):
     next(item for item in app.checkbox if item.label == 'I authorize this paid run').set_value(confirm)
     button(app, 'Run Tribunal').click().run()
     assert not app.exception
@@ -201,8 +196,6 @@ def test_authorized_mocked_v1_and_v2_with_fresh_confirmation(host, monkeypatch):
     mode(app, 'Live execution')
     submit(app, confirm=False)
     host.credit.assert_not_called()
-    denied = submit(app, code='incorrect')
-    assert denied['execution_state'] == 'FAILED'
     host.sdk.assert_not_called()
     assert try_run_backend_tribunal('live', True)[0]['execution_state'] == 'FAILED'
     host.credit.assert_not_called()
@@ -219,7 +212,6 @@ def test_authorized_mocked_v1_and_v2_with_fresh_confirmation(host, monkeypatch):
             if role in JUDGES:
                 assert arguments == [data['advocates'][r] for r in ADVOCATES]
         assert not next(item for item in app.checkbox if item.label == 'I authorize this paid run').value
-        assert not next(item for item in app.text_input if item.label == 'Instructor access code').value
         app.run()  # a rerun after submission never dispatches the previous form
         assert app.session_state['run_data']['run_id'] == data['run_id']
         now[0] += 11
@@ -251,15 +243,15 @@ def test_credit_denial_and_provider_failure_never_restore_historical_panel(host,
 
 def test_hosted_slot_is_single_use_and_serialized(host, monkeypatch):
     monkeypatch.setattr(safety, 'monotonic', lambda: 100)
-    with safety.execution_slot(True, INSTRUCTOR, confirmed=True, course_access=True):
+    with safety.execution_slot(True, confirmed=True):
         safety.consume_hosted_start()
         with pytest.raises(PermissionError):
             safety.consume_hosted_start()
         with pytest.raises(PermissionError, match='in progress'):
-            with safety.execution_slot(True, INSTRUCTOR, confirmed=True, course_access=True):
+            with safety.execution_slot(True, confirmed=True):
                 pytest.fail('Concurrent execution started')
     with pytest.raises(PermissionError, match='cooldown'):
-        with safety.execution_slot(True, INSTRUCTOR, confirmed=True, course_access=True):
+        with safety.execution_slot(True, confirmed=True):
             pytest.fail('Live cooldown bypassed')
     host.credit.assert_not_called()
     host.sdk.assert_not_called()
@@ -280,15 +272,14 @@ def test_provider_dispatch_failures_are_distinct_and_safe(host, http_code, issue
 
 
 def test_invalid_legacy_permit_and_hosted_session_are_distinct(host, monkeypatch):
-    with pytest.raises(PermissionError, match='Course access is not active'):
-        with safety.execution_slot(True, INSTRUCTOR, confirmed=True):
-            pytest.fail('Unauthenticated session obtained a permit')
-    with pytest.raises(PermissionError, match='fresh instructor authorization'):
+    with pytest.raises(PermissionError, match='Confirm the paid request'):
+        with safety.execution_slot(True, confirmed=False):
+            pytest.fail('Unconfirmed session obtained a permit')
+    with pytest.raises(PermissionError, match='fresh confirmation'):
         safety.consume_hosted_start()
-    monkeypatch.delenv('TRIBUNAL_INSTRUCTOR_CODE')
     monkeypatch.setenv('TRIBUNAL_LIVE_PERMIT', str(host.directory / 'missing'))
-    with pytest.raises(PermissionError, match='permit is missing, invalid or already used'):
-        with safety.execution_slot(True, INSTRUCTOR, course_access=True, confirmed=True):
+    with pytest.raises(PermissionError, match='Legacy supervised permit settings are not allowed'):
+        with safety.execution_slot(True, confirmed=True):
             pytest.fail('Invalid legacy permit was accepted')
     host.credit.assert_not_called()
     host.sdk.assert_not_called()

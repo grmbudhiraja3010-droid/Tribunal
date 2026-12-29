@@ -1,6 +1,6 @@
 # Engineering audit index
 
-**Reader:** course reviewer or incoming maintainer · **Current through:** Iteration 15. Start with the [project purpose and demonstration](../../README.md), [course compliance](../COURSE_COMPLIANCE.md) and [open findings](../verification/TRACEABILITY.md). Historical statuses refer to the checks available when written.
+**Reader:** course reviewer or incoming maintainer · **Current through:** Iteration 16. Start with the [project purpose and demonstration](../../README.md), [course compliance](../COURSE_COMPLIANCE.md) and [open findings](../verification/TRACEABILITY.md). Historical statuses refer to the checks available when written.
 
 ## Revisions after the Iteration 03 snapshot
 
@@ -18,7 +18,8 @@
 | `33c8467` → `5d6b51b` | [Owner plan](../iterations/12-deployment-and-acceptance.md) → [specification](../../SPECIFICATION.md#operations-and-release) → [working context](../../AGENTS.md) → [Render startup](../../src/hosted.py) → [acceptance and comparison](../verification/ITERATION_12_VERIFICATION.md) → [handoff](../SESSION_HANDOFF.md). OpenCode verified local operation and existing public source access. |
 | `56d4d06` → `514c012` | [Owner plan](../iterations/13-submission-readiness.md) → [course requirements](../COURSE_COMPLIANCE.md) → [root context](../../AGENTS.md) → [reviewer workflow](../../README.md#quick-start) → [release checks](../iterations/13-submission-readiness.md#execution-and-verification) → [handoff](../SESSION_HANDOFF.md). |
 | `fee209a` → `ad68b9a` | [Owner plan](../iterations/14-protected-live-execution.md) → [snapshot and mocked-live verification](../iterations/14-protected-live-execution.md#execution-and-verification). No provider calls or deployment by the agent. |
-| `1bf119d` → working tree | [Owner plan](../iterations/15-final-usability-and-live-fix.md) → [permission diagnosis and checks](../iterations/15-final-usability-and-live-fix.md#execution-and-diagnosis) → [reviewer workflow](../USER_GUIDE.md) → [handoff](../SESSION_HANDOFF.md). Deployed failure and current key allowance remain unverified. |
+| `1bf119d` → `53a7cb7` | [Owner plan](../iterations/15-final-usability-and-live-fix.md) → [permission diagnosis and checks](../iterations/15-final-usability-and-live-fix.md#execution-and-diagnosis) → [reviewer workflow](../USER_GUIDE.md). |
+| `443e94b` → working tree | [Owner plan and verification](../iterations/16-credit-compatibility.md) → [hosted credit policy](../DEPLOYMENT.md#protected-instructor-live-access) → [handoff](../SESSION_HANDOFF.md). Owner supplied the failed endpoint; agent verified the compatibility update offline. |
 
 The original ledger and workflow table below describe the earlier review.
 

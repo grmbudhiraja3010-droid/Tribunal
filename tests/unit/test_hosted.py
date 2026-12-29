@@ -15,9 +15,9 @@ def service(tmp_path, monkeypatch):
     monkeypatch.setattr(os, 'environ', os.environ.copy())
     for key in ('OPENAI_API_KEY', 'OPENROUTER_API_KEY', 'TRIBUNAL_LIVE_CODE',
                 'TRIBUNAL_LIVE_PERMIT', 'TRIBUNAL_HOSTED', 'TRIBUNAL_ALLOW_LIVE',
+                'TRIBUNAL_ACCESS_CODE', 'TRIBUNAL_INSTRUCTOR_CODE',
                 'RUNS_DIR', 'PYTHON_DOTENV_DISABLED'):
         monkeypatch.delenv(key, raising=False)
-    monkeypatch.setenv('TRIBUNAL_ACCESS_CODE', 'x' * 40)
     monkeypatch.setenv('PORT', '17219')
     monkeypatch.setenv('TRIBUNAL_SECRET_DIR', str(tmp_path))
     monkeypatch.setattr(sys, 'argv', ['hosted'])
@@ -28,7 +28,7 @@ def service(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize('key,value', [
-    ('PORT', '65536'), ('PORT', 'invalid'), ('TRIBUNAL_ACCESS_CODE', 'weak'),
+    ('PORT', '65536'), ('PORT', 'invalid'),
     ('TRIBUNAL_HOSTED', '0'), ('TRIBUNAL_ALLOW_LIVE', '2'),
     ('OPENAI_API_KEY', 'synthetic'), ('TRIBUNAL_LIVE_PERMIT', '/tmp/permit'),
 ])
@@ -86,7 +86,7 @@ def test_host_command_is_offline(service, monkeypatch):
     assert Path(os.environ['RUNS_DIR']).is_absolute()
     assert not live_available()
     assert 'OPENROUTER_API_KEY' not in os.environ
-    with pytest.raises(PermissionError), execution_slot(True, 'invalid'):
+    with pytest.raises(PermissionError), execution_slot(True, confirmed=True):
         pytest.fail('Unauthorized paid execution')
     with pytest.raises(ValueError, match='OPENROUTER_API_KEY'):
         Settings.from_env('live', True, 'v2')
@@ -97,7 +97,6 @@ def test_host_command_is_offline(service, monkeypatch):
 def test_host_command_preserves_optional_live_settings(service, monkeypatch):
     monkeypatch.setenv('TRIBUNAL_ALLOW_LIVE', '1')
     monkeypatch.setenv('OPENROUTER_API_KEY', 'synthetic')
-    monkeypatch.setenv('TRIBUNAL_INSTRUCTOR_CODE', 'i' * 40)
     command = hosted.configure()
     assert '--server.port=17219' in command
     assert os.environ['TRIBUNAL_ALLOW_LIVE'] == '1'

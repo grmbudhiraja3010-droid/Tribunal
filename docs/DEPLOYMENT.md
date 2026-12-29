@@ -1,6 +1,6 @@
 # Update the existing Tribunal Render service
 
-Use the existing **Render Free Web Service**. It supports a code-gated demonstration, read-only access to two approved previous AI panels, and separately authorized live execution. Iteration 15 was tested offline; the agent did not deploy it or call OpenRouter.
+Use the existing **Render Free Web Service**. It supports a code-gated demonstration, read-only access to two approved previous AI panels, and separately authorized live execution. Iteration 16 was tested offline; the agent did not deploy it or call OpenRouter.
 
 ## Before updating
 
@@ -34,26 +34,24 @@ Use the existing **Render Free Web Service**. It supports a code-gated demonstra
    | `PYTHON_VERSION` | `3.13.7` |
    | `TRIBUNAL_HOSTED` | `1` |
    | `PYTHON_DOTENV_DISABLED` | `1` |
-   | `TRIBUNAL_ACCESS_CODE` | Existing private random course password, 32+ characters |
    | `TRIBUNAL_ASSET_SHA256` | Existing digest of the unchanged case bundle |
    | `TRIBUNAL_V1_SHA256` | Digest of the exact V1 secret file |
    | `TRIBUNAL_V2_SHA256` | Digest of the exact V2 secret file |
    | `TRIBUNAL_ALLOW_LIVE` | Keep `0` until live authorization and spending checks are ready |
 
-   Do not set `PORT`, `RUNS_DIR` or `TRIBUNAL_SECRET_DIR` on Render. The launcher binds `0.0.0.0:$PORT`, disables static serving, keeps CORS/XSRF protection and creates a private temporary root for new runs. Omit `OPENAI_API_KEY`, `TRIBUNAL_LIVE_PERMIT` and `TRIBUNAL_LIVE_CODE` from this service.
-7. Save changes and choose **Manual Deploy → Deploy latest commit** on the **existing service**. Check the revision and logs, then open `/_stcore/health` on the assigned URL; expect `ok`. In two browser profiles test the course gate, both previous-result buttons and the offline workflow. Check dates and versions, separate judgments and downloads. Restart the service and confirm the previous results still open. A bad digest, missing file or invalid snapshot yields an unavailable message while the rest of the app can run. The checklist cannot establish WebSocket or browser access from an HTTP health check alone.
+   Do not set `PORT`, `RUNS_DIR` or `TRIBUNAL_SECRET_DIR` on Render. The launcher binds `0.0.0.0:$PORT`, disables static serving, keeps CORS/XSRF protection and creates a private temporary root for new runs. Omit `OPENAI_API_KEY`, `TRIBUNAL_LIVE_PERMIT`, `TRIBUNAL_LIVE_CODE`, `TRIBUNAL_ACCESS_CODE` and `TRIBUNAL_INSTRUCTOR_CODE` from this service (public unauthenticated access; see [archived gate notes](AUTH_GATES_BACKUP.md)).
+7. Save changes and choose **Manual Deploy → Deploy latest commit** on the **existing service**. Check the revision and logs, then open `/_stcore/health` on the assigned URL; expect `ok`. In two browser profiles test public page access, both previous-result buttons and the offline workflow. Check dates and versions, separate judgments and downloads. Restart the service and confirm the previous results still open. A bad digest, missing file or invalid snapshot yields an unavailable message while the rest of the app can run. The checklist cannot establish WebSocket or browser access from an HTTP health check alone.
 
 ## Protected instructor live access
 
 Use a limited **inference key** only if external processing and spending are authorized. OpenRouter documents that [`/key` and `/credits` have different permissions](https://openrouter.ai/docs/api/reference/limits): `/key` accepts standard keys and reports the key limit, remaining key allowance and applicable budget; `/credits` reports account-wide balance and rejects non-admin inference keys. A working `/key` therefore does not establish account credit access.
 
-If the existing key is denied at `/credits`, ask the **account owner or organization administrator** to select or provision an eligible owner/admin-created inference key with a finite **non-resetting** cap no higher than the existing authorized limit and the original USD 5 project ceiling. Set that inference key as `OPENROUTER_API_KEY` in the existing Render service; preserve the other settings below. Never provision a management key. If no eligible inference key is authorized or the account check still fails, keep `TRIBUNAL_ALLOW_LIVE=0`; there is no key-only fallback. Check account funding, disable automatic top-ups during assessment, and stop other use of the key during review.
+Keep the instructor-issued inference key in `OPENROUTER_API_KEY` if it has a finite **non-resetting** cap within the original USD 5 project ceiling. This update needs no new key, management key, environment flags, or cap change. Preserve the existing Render settings and deploy the reviewed revision to the same service. Ask the account owner to check funding if you cannot view it, disable automatic top-ups during assessment, and stop other use of the key during review.
 
 | Name | Setting for authorized live execution |
 |---|---|
 | `TRIBUNAL_ALLOW_LIVE` | `1` |
-| `TRIBUNAL_INSTRUCTOR_CODE` | New private random password, 32+ characters, different from course code and API key |
-| `OPENROUTER_API_KEY` | Existing or authorized replacement limited inference key with account-credit access, server-side only |
+| `OPENROUTER_API_KEY` | Authorized limited inference key, server-side only |
 | `OPENROUTER_MODEL` | `google/gemini-3.1-flash-lite` |
 | `OPENROUTER_EVALUATOR_MODEL` | `google/gemini-3.5-flash` |
 | `MAX_COST_USD` | `0.50` |
@@ -64,13 +62,13 @@ If the existing key is denied at `/credits`, ask the **account owner or organiza
 | `REQUEST_TIMEOUT_SECONDS` | `90` |
 | `TRIBUNAL_LIVE_COOLDOWN_SECONDS` | `60` (allowable range 1–3600) |
 
-Keep the default [V2 models](../src/routing.py) and trusted endpoint by omitting `OPENROUTER_V2_MODELS` and `OPENROUTER_BASE_URL`. Save and deploy after verifying the current release revision. Share the URL, course code and instructor code through authorized private channels. Ordinary course visitors can view previous runs and samples. A paid run requires the instructor code and explicit confirmation at each start. See [the walkthrough](USER_GUIDE.md#b-generate-a-fresh-ai-result).
+Keep the default [V2 models](../src/routing.py) and trusted endpoint by omitting `OPENROUTER_V2_MODELS` and `OPENROUTER_BASE_URL`. Save and deploy after verifying the current release revision. Anyone opening the public URL can view previous runs, explore the offline demonstration, and trigger a confirmed live run up to the non-resetting key cap and cooldown. See [the walkthrough](USER_GUIDE.md#b-generate-a-fresh-ai-result).
 
-At the start of each confirmed run, the server checks official [key information](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-key) and [account credits](https://openrouter.ai/docs/api/api-reference/credits/get-credits), requiring that both cover the complete local limit. Budget up to USD 1.00 for two starts at USD 0.50 each; the second start uses a fresh check after the first. Applicable provider budget restrictions are respected; restricted grants are not counted. Missing data, inaccessible balance or insufficient headroom blocks generation. The client reserves pending charges, enforces the local limit and stops dispatch on incomplete or over-limit receipts. A process-wide single paid slot and cooldown apply across browser sessions. An incomplete run can still be billed. Reconcile uncertain receipts before any new start.
+For each confirmed start, [key information](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-key) must show enough headroom under the key and all reported budgets to reserve the complete USD 0.50 run. When [account credits](https://openrouter.ai/docs/api/api-reference/credits/get-credits) are visible, the account must independently cover the same reservation; restricted grants are not counted. If `/credits` returns only the documented 403 for lack of account-credit permission, the verified key and budget checks suffice. In that case account funding is unknown before dispatch, and OpenRouter still enforces it on generation. Other errors, invalid data or spending holds block generation. Budget up to USD 1.00 for two starts; the second uses fresh checks.
 
-**Interpreting failures:** use **Live setup diagnostics** on **The case** for missing or invalid Render settings. Re-enter a course or instructor code only if that gate reports a problem. Hosted authorization is single-use within the server process; Render does not use the supervised local permit file. The preflight names `/key` or `/credits` for HTTP failures. During model execution, `401` means the provider rejected the credential, `402` signals a funding or spending hold, and `403` can indicate a model, policy, region or budget restriction. Check the saved sanitized result and the OpenRouter dashboard before another start. No provider response bodies or headers are shown.
+**Interpreting failures:** use **Live setup diagnostics** on **The case** for missing or invalid Render settings. Re-enter a course or instructor code only if that gate reports a problem. Hosted authorization is single-use within the server process; Render does not use the supervised local permit file. The preflight names `/key` or `/credits` for HTTP failures. During generation, `401` means credential rejection, `402` means a funding or spending hold, and `403` can indicate a model, policy, region or budget restriction. A generation `402` stops further dispatch without automatic retries. Requests already in flight may finish or incur charges; unresolved reservations remain held for reconciliation. Check the sanitized result and provider dashboard before any new start. No provider response bodies or headers are shown.
 
-**Shared-key limit:** the provider’s non-resetting limit is the durable control. Balance checks are point-in-time, and the local USD 0.50 reservation is an estimate rather than a provider-enforced per-execution guarantee. The local slot and cooldown do not span restarts, overlapping deploys or other machines using the same key. Do not deploy or use the key elsewhere during assessment. If the owner cannot verify the protections, keep `TRIBUNAL_ALLOW_LIVE=0`. This is a shared-code course gate without individual accounts.
+**Shared-key limit:** the provider’s non-resetting limit is the durable control. Balance checks are point-in-time, and the local USD 0.50 reservation is an estimate rather than a provider-enforced per-execution guarantee. The server retains one paid slot and a cooldown across browser sessions; these do not span restarts, overlapping deploys or other machines using the same key. Do not deploy or use the key elsewhere during assessment. If the owner cannot verify the key protections, keep `TRIBUNAL_ALLOW_LIVE=0`. This is a shared-code course gate without individual accounts.
 
 ## Storage, local rehearsal and rollback
 
